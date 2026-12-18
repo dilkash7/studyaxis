@@ -1,22 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Course from '@/models/Course';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import { generateSlug, generateSEO } from '@/lib/courseClassifier';
 import { sanitizeObjectIds } from '@/lib/objectId';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
     const collegeId = searchParams.get('collegeId');
+    const page = parseInt(searchParams.get('page') || '0', 10);
+    const limit = parseInt(searchParams.get('limit') || '0', 10);
+    const search = searchParams.get('search') || '';
+    const level = searchParams.get('level') || '';
+    const category = searchParams.get('category') || '';
+    const sort = searchParams.get('sort') || 'displayOrder';
+
     const filter: any = {};
     if (searchParams.get('all') !== 'true') {
       filter.active = true;
     }
     if (collegeId) filter.collegeId = collegeId;
-    const courses = await Course.find(filter).lean();
+    if (level) filter.courseType = level;
+    if (category) filter.mainCategory = { $regex: category, $options: 'i' };
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { specialization: { $regex: search, $options: 'i' } },
+        { degreeType: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    const sortMap: Record<string, any> = {
+      displayOrder: { displayOrder: 1, name: 1 },
+      name: { name: 1 },
+      '-name': { name: -1 },
+    };
+    const sortObj = sortMap[sort] || sortMap.displayOrder;
+
+    if (page > 0 && limit > 0) {
+      const total = await Course.countDocuments(filter);
+      const courses = await Course.find(filter)
+        .sort(sortObj)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean();
+      return NextResponse.json({
+        courses,
+        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      });
+    }
+
+    const courses = await Course.find(filter).sort(sortObj).lean();
     return NextResponse.json(courses);
   } catch (err) {
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
@@ -25,7 +62,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireAuth(req);
+    const user = requireAdminToken(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
     const body = await req.json();
@@ -38,8 +75,7 @@ export async function POST(req: NextRequest) {
       cleanBody.name = classified.normalizedName || cleanBody.name;
     }
 
-    // Auto-generate slug + SEO if not provided
-    if (!cleanBody.slug && cleanBody.name) cleanBody.slug = generateSlug(`${cleanBody.collegeName || ''}-${cleanBody.name}`);
+    // Auto-generate SEO if not provided (slug auto-generation handled cleanly by CourseSchema pre-save hook)
     if (!cleanBody.metaTitle && cleanBody.name) {
       const seo = generateSEO(cleanBody.collegeName || '', cleanBody.name);
       cleanBody.metaTitle = seo.metaTitle;

@@ -1,16 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
-import { logAdminAction } from '@/lib/adminLog';
 import Review from '@/models/Review';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
+  const params = new URL(req.url).searchParams;
+  const collegeId = params.get('collegeId');
+  const approvedOnly = params.get('approved') === 'true';
+
+  // Public callers may only read approved reviews; the moderation queue needs admin access.
+  let isAdminRequest = false;
+  if (!approvedOnly) {
+    const guard = await requireAdminApi(req, { permission: 'content', action: 'view' });
+    if (!guard.ok) return guard.response;
+    isAdminRequest = true;
+  }
+
   await connectDB();
-  const collegeId = new URL(req.url).searchParams.get('collegeId');
-  const approved = new URL(req.url).searchParams.get('approved');
-  const filter: any = {};
+  const filter: Record<string, unknown> = {};
   if (collegeId) filter.college = collegeId;
-  if (approved === 'true') filter.isApproved = true;
+  if (!isAdminRequest) filter.isApproved = true;
   return NextResponse.json(await Review.find(filter).sort({ createdAt: -1 }).lean());
 }
 

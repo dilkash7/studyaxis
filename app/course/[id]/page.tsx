@@ -98,7 +98,7 @@ export default function CourseDetailPage() {
       {/* Breadcrumb */}
       <div className="bg-white border-b px-4 sm:px-6 py-3">
         <div className="max-w-7xl mx-auto flex items-center gap-2 text-sm text-gray-500 flex-wrap">
-          <Link href="/" className="hover:text-green-600">Home</Link>
+          <Link href="/" className="text-gray-600 hover:text-green-700">Home</Link>
           <ChevronRight size={14} />
           {course.collegeId && (
             <>
@@ -108,7 +108,7 @@ export default function CourseDetailPage() {
               <ChevronRight size={14} />
             </>
           )}
-          <span className="text-gray-800 font-medium break-words">{course.name}</span>
+          <span className="text-gray-900 font-semibold break-words">{course.name}</span>
         </div>
       </div>
 
@@ -127,7 +127,7 @@ export default function CourseDetailPage() {
                   <span className="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">{course.mainCategory}</span>
                 )}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold mb-2 break-words">{course.name}</h1>
+              <h1 className="sa-page-title sa-page-title-inverse mb-2 break-words">{course.name}</h1>
               {course.degreeType && (
                 <p className="text-green-200 text-sm font-medium mb-1">🎓 {course.degreeType}{course.specialization ? ` — ${course.specialization}` : ''}</p>
               )}
@@ -177,7 +177,7 @@ export default function CourseDetailPage() {
             {course.description && (
               <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-gray-100">
                 <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3">About this Course</h2>
-                <p className="text-gray-600 leading-relaxed text-sm sm:text-base">{course.description}</p>
+                <p className="text-slate-700 leading-relaxed text-[15px] sm:text-base">{course.description}</p>
               </div>
             )}
 
@@ -187,7 +187,7 @@ export default function CourseDetailPage() {
                 <h2 className="text-lg font-bold text-yellow-800 mb-2 flex items-center gap-2">
                   <GraduationCap size={20} /> Eligibility
                 </h2>
-                <p className="text-yellow-700 text-sm">{course.eligibility}</p>
+                <p className="text-yellow-800 text-[15px] sm:text-base leading-relaxed">{course.eligibility}</p>
               </div>
             )}
 
@@ -209,11 +209,11 @@ export default function CourseDetailPage() {
 
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div className="bg-green-50 rounded-xl p-4 text-center">
-                        <p className="text-xs text-gray-500 mb-1">Booking Amount</p>
+                        <p className="text-[13px] font-medium text-gray-600 mb-1">Booking Amount</p>
                         <p className="text-xl sm:text-2xl font-extrabold text-green-600">{fees.bookingAmount || 'Contact Us'}</p>
                       </div>
                       <div className="bg-blue-50 rounded-xl p-4 text-center">
-                        <p className="text-xs text-gray-500 mb-1">Total Fee</p>
+                        <p className="text-[13px] font-medium text-gray-600 mb-1">Total Fee</p>
                         <p className="text-xl sm:text-2xl font-extrabold text-blue-600">{fees.totalFee || 'Contact Us'}</p>
                       </div>
                     </div>

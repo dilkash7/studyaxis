@@ -3,8 +3,12 @@ import { connectDB } from '@/lib/mongodb';
 import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import Inquiry from '@/models/Inquiry';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
+  const guard = await requireAdminApi(req, { permission: 'enquiries', action: 'view' });
+  if (!guard.ok) return guard.response;
+
   await connectDB();
   const status = new URL(req.url).searchParams.get('status');
   const filter = status ? { status } : {};

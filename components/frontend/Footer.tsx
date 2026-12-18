@@ -1,159 +1,58 @@
 'use client';
-import { useEffect, useState } from 'react';
+
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import axios from 'axios';
+import { ChevronDown, ChevronRight, ClipboardList, ExternalLink, GraduationCap, Mail, MapPin, MessageCircle, Phone, ShieldCheck, Star, Users } from 'lucide-react';
+import { defaultFooterSettings, type FooterContactItem, type FooterSection, type FooterSettings, type FooterSocialPlatform } from '@/lib/footerSettings';
 
-const DEFAULT = {
-  siteName: 'StudyAxis',
-  phone: '+91 98765 43210',
-  whatsapp: '919876543210',
-  email: 'info@studyaxis.in',
-  address: 'Mangalore, Karnataka',
-  instagramUrl: '',
-  developerName: '',
-  developerUrl: '',
-};
+const iconMap = { 'graduation-cap': GraduationCap, users: Users, clipboard: ClipboardList, shield: ShieldCheck, star: Star, phone: Phone, whatsapp: MessageCircle, email: Mail, map: MapPin } as const;
+const socialLabels: Record<FooterSocialPlatform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X' };
 
-function InstagramIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="white">
-      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-    </svg>
-  );
+function SocialGlyph({ platform }: { platform: FooterSocialPlatform }) {
+  if (platform === 'youtube') return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-current"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z" /></svg>;
+  if (platform === 'instagram') return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current"><rect x="3" y="3" width="18" height="18" rx="5" strokeWidth="2" /><circle cx="12" cy="12" r="4" strokeWidth="2" /><circle cx="17.5" cy="6.5" r="1" className="fill-current stroke-0" /></svg>;
+  if (platform === 'linkedin') return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-current"><path d="M5.2 8.4H1.5V22h3.7V8.4ZM3.3 2A2.2 2.2 0 1 0 3.3 6.4 2.2 2.2 0 0 0 3.3 2ZM22.5 14.2c0-4.1-2.2-6-5.2-6-2.4 0-3.4 1.3-4 2.2V8.4H9.6V22h3.7v-6.7c0-1.8.3-3.5 2.5-3.5 2.2 0 2.2 2 2.2 3.6V22h3.7v-7.8Z" /></svg>;
+  if (platform === 'facebook') return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-current"><path d="M14 8h3V4h-3c-3.3 0-5 1.9-5 5v2H6v4h3v7h4v-7h3.5l.5-4H13V9c0-.7.3-1 1-1Z" /></svg>;
+  return <span aria-hidden="true" className="text-lg font-semibold">𝕏</span>;
 }
 
-function WhatsAppIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="white">
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-    </svg>
-  );
-}
+function contactHref(item: FooterContactItem) { if (item.href) return item.href; if (item.action === 'phone') return `tel:${item.value.replace(/[^\d+]/g, '')}`; if (item.action === 'whatsapp') return `https://wa.me/${item.value.replace(/\D/g, '')}`; if (item.action === 'email') return `mailto:${item.value}`; return undefined; }
 
-export default function Footer() {
-  const [s, setS] = useState<any>(DEFAULT);
-
-  useEffect(() => {
-    axios.get('/api/settings/homepage')
-      .then(r => setS({ ...DEFAULT, ...r.data }))
-      .catch(() => {});
-  }, []);
-
-  return (
-    <footer className="bg-gray-900 text-gray-300 pt-12 pb-6">
-      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-        <div className="md:col-span-1">
-          <h3 className="text-2xl font-bold text-green-400 mb-3">{s.siteName || 'StudyAxis'}</h3>
-          <p className="text-sm text-gray-400 leading-relaxed mb-4">
-            Your trusted education consultancy for India & Abroad admissions.
-          </p>
-          <div className="flex gap-3">
-            {s.instagramUrl && (
-              <a href={s.instagramUrl} target="_blank" rel="noopener noreferrer" title="Instagram"
-                className="w-9 h-9 rounded-xl flex items-center justify-center hover:scale-110 transition"
-                style={{ background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)' }}>
-                <InstagramIcon />
-              </a>
-            )}
-            {s.whatsapp && (
-              <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noopener noreferrer" title="WhatsApp"
-                className="w-9 h-9 bg-green-500 rounded-xl flex items-center justify-center hover:scale-110 transition">
-                <WhatsAppIcon />
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <h4 className="font-semibold text-white mb-4">Quick Links</h4>
-          <ul className="space-y-2 text-sm">
-            {[
-              { href: '/', label: 'Home' },
-              { href: '/india', label: 'Study in India' },
-              { href: '/abroad', label: 'Study Abroad' },
-              { href: '/apply', label: 'Apply Now' },
-              { href: '/search', label: 'Search Colleges' },
-              { href: '/college-finder', label: 'College Finder' },
-              { href: '/compare', label: 'Compare Colleges' },
-            ].map(l => (
-              <li key={l.href}>
-                <Link href={l.href} className="hover:text-green-400 transition">{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="font-semibold text-white mb-4">Resources</h4>
-          <ul className="space-y-2 text-sm">
-            {[
-              { href: '/scholarships', label: 'Scholarships' },
-              { href: '/faqs', label: 'FAQs' },
-              { href: '/notices', label: 'Notice Board' },
-              { href: '/blog', label: 'Blog & News' },
-              { href: '/testimonials', label: 'Testimonials' },
-              { href: '/career-guidance', label: 'Career Guidance' },
-              { href: '/visa-guidance', label: 'Visa Guidance' },
-              { href: '/callback', label: 'Request Callback' },
-            ].map(l => (
-              <li key={l.href}>
-                <Link href={l.href} className="hover:text-green-400 transition">{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="font-semibold text-white mb-4">Contact Us</h4>
-          <ul className="space-y-3 text-sm">
-            {s.phone && (
-              <li className="flex items-start gap-2">
-                <span className="mt-0.5">📞</span>
-                <a href={`tel:${s.phone}`} className="hover:text-green-400 transition">{s.phone}</a>
-              </li>
-            )}
-            {s.email && (
-              <li className="flex items-start gap-2">
-                <span className="mt-0.5">✉️</span>
-                <a href={`mailto:${s.email}`} className="hover:text-green-400 transition">{s.email}</a>
-              </li>
-            )}
-            {s.address && (
-              <li className="flex items-start gap-2">
-                <span className="mt-0.5">📍</span>
-                <span className="text-gray-400">{s.address}</span>
-              </li>
-            )}
-          </ul>
-          <div className="mt-4">
-            <h5 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Popular Streams</h5>
-            <div className="flex flex-wrap gap-1.5">
-              {['MBBS', 'Engineering', 'MBA', 'Nursing', 'Law'].map(c => (
-                <Link key={c} href={`/search?stream=${encodeURIComponent(c)}`}
-                  className="text-xs bg-gray-800 text-gray-400 px-2 py-1 rounded-lg hover:text-green-400 hover:bg-gray-700 transition">{c}</Link>
-              ))}
-            </div>
-          </div>
+export default function Footer({ previewSettings }: { previewSettings?: FooterSettings } = {}) {
+  const [fetchedSettings, setFetchedSettings] = useState<FooterSettings>(defaultFooterSettings);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [newsletterState, setNewsletterState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
+  useEffect(() => { if (!previewSettings) axios.get<FooterSettings>('/api/settings/footer').then((response) => setFetchedSettings(response.data)).catch(() => {}); }, [previewSettings]);
+  const settings = previewSettings || fetchedSettings;
+  const sections = useMemo(() => settings.sections.filter((section) => section.enabled !== false).sort((a, b) => (a.order || 0) - (b.order || 0)), [settings.sections]);
+  const contacts = useMemo(() => { const configured = settings.contactItems.filter((item) => item.enabled && item.value).sort((a, b) => a.order - b.order); if (configured.length) return configured; return [settings.phone && { id: 'phone', label: 'Phone', value: settings.phone, icon: 'phone', action: 'phone', enabled: true, order: 1 }, settings.whatsapp && { id: 'whatsapp', label: 'WhatsApp', value: settings.whatsapp, icon: 'whatsapp', action: 'whatsapp', enabled: true, order: 2 }, settings.email && { id: 'email', label: 'Email', value: settings.email, icon: 'email', action: 'email', enabled: true, order: 3 }, settings.address && { id: 'address', label: 'Address', value: settings.address, icon: 'map', action: 'text', enabled: true, order: 4 }].filter(Boolean) as FooterContactItem[]; }, [settings]);
+  const renderLink = (link: FooterSection['links'][number], className = '') => link.enabled === false ? null : link.href.startsWith('/') ? <Link href={link.href} className={`inline-flex items-center gap-2 ${className}`}><ChevronRight size={14} className="shrink-0" />{link.label}</Link> : <a href={link.href} target={link.openInNewTab === false ? undefined : '_blank'} rel="noopener noreferrer" className={`inline-flex items-center gap-2 ${className}`}><ChevronRight size={14} className="shrink-0" />{link.label}<ExternalLink size={11} className="opacity-50" /></a>;
+  const submitNewsletter = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setNewsletterState('saving');
+    try {
+      const response = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: form.get('email') }) });
+      if (!response.ok) throw new Error('Subscription failed');
+      event.currentTarget.reset();
+      setNewsletterState('success');
+    } catch { setNewsletterState('error'); }
+  };
+  const background = settings.appearance.backgroundColor || '#0B1D3A';
+  const accent = settings.appearance.accentColor || '#EAAA16';
+  return <footer className="relative overflow-hidden border-t border-white/10 text-white" style={{ backgroundColor: background }}>
+    {settings.appearance.showGoldAccent && <div className="pointer-events-none absolute inset-x-0 top-0 h-3 overflow-hidden"><div className="absolute -top-7 left-[-5%] h-12 w-[110%] rounded-[50%] border-b-4" style={{ borderColor: accent }} /></div>}
+    <div className={`relative mx-auto px-5 pb-5 pt-14 sm:px-8 sm:pt-16 ${settings.appearance.contentWidth === 'wide' ? 'max-w-[1440px]' : 'max-w-6xl'}`}>
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_2.85fr] lg:gap-10">
+        <div className="lg:border-r lg:border-white/20 lg:pr-10"><Link href="/" className="inline-flex items-center gap-3"><Image src={settings.logoUrl || '/images/studyaxis-logo.png'} alt={`${settings.siteName} Logo`} width={58} height={58} unoptimized className="h-14 w-14 object-contain" /><span><strong className="block text-3xl font-black tracking-tight">{settings.siteName}</strong><small className="block text-sm text-slate-300">{settings.tagline}</small></span></Link><p className="mt-7 max-w-sm text-base leading-7" style={{ color: settings.appearance.textColor }}>{settings.description}</p>{settings.serviceHighlights.some((item) => item.enabled) && <div className="mt-8 grid grid-cols-4 gap-2">{settings.serviceHighlights.filter((item) => item.enabled).sort((a, b) => a.order - b.order).map((item) => { const Icon = iconMap[item.icon as keyof typeof iconMap] || Star; return <div key={`${item.label}-${item.order}`} className="text-center text-[10px] leading-4 text-slate-200"><span className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-white/45 text-[#EAAA16]"><Icon size={20} /></span>{item.label}</div>; })}</div>}</div>
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4"><div className="col-span-2 grid grid-cols-2 gap-x-5 gap-y-8 lg:col-span-3 lg:grid-cols-3">{sections.map((section) => { const isOpen = openSections[section.title] !== false; return <div key={section.title}><button type="button" onClick={() => setOpenSections((current) => ({ ...current, [section.title]: !isOpen }))} className="flex w-full items-center justify-between text-left text-lg font-black sm:pointer-events-none"><span>{section.title}</span><ChevronDown size={16} className={`transition sm:hidden ${isOpen ? 'rotate-180' : ''}`} /></button><span className="mt-3 block h-1 w-14 rounded-full" style={{ backgroundColor: accent }} /><div className={`mt-5 space-y-3 text-sm ${isOpen ? 'block' : 'hidden'} sm:block`} style={{ color: settings.appearance.textColor }}>{[...section.links].sort((a, b) => (a.order || 0) - (b.order || 0)).map((link, index) => <div key={`${link.href}-${index}`} className="transition hover:text-white">{renderLink(link)}</div>)}</div></div>; })}</div>
+        <div className="col-span-2 lg:col-span-1"><h3 className="text-lg font-black">Get in Touch</h3><span className="mt-3 block h-1 w-14 rounded-full" style={{ backgroundColor: accent }} /><div className="mt-5 space-y-3 text-sm" style={{ color: settings.appearance.textColor }}>{contacts.map((item) => { const Icon = iconMap[item.icon as keyof typeof iconMap] || MessageCircle; const href = contactHref(item); const content = <><Icon size={19} className="shrink-0" style={{ color: accent }} /><span>{item.value}</span></>; return href ? <a key={item.id} href={href} target={item.action === 'whatsapp' || item.action === 'link' ? '_blank' : undefined} rel="noreferrer" className="flex items-start gap-3 transition hover:text-white">{content}</a> : <div key={item.id} className="flex items-start gap-3">{content}</div>; })}</div><div className="mt-8"><h3 className="text-lg font-black">Follow Us</h3><div className="mt-3 flex flex-wrap gap-2">{(Object.keys(settings.socialLinks) as FooterSocialPlatform[]).sort((a, b) => settings.socialLinks[a].order - settings.socialLinks[b].order).map((platform) => { const social = settings.socialLinks[platform]; if (!social.enabled || !social.url) return null; return <a key={platform} href={social.url} target={social.openInNewTab ? '_blank' : undefined} rel="noreferrer" aria-label={social.label || socialLabels[platform]} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-[#EAAA16] hover:text-[#0B1D3A]"><SocialGlyph platform={platform} /></a>; })}</div></div></div>
         </div>
       </div>
-
-      <div className="border-t border-gray-800 pt-4">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} {s.siteName || 'StudyAxis'}. All rights reserved.
-          </p>
-          {s.developerName && (
-            <p className="text-xs text-gray-500">
-              Developed by{' '}
-              {s.developerUrl ? (
-                <a href={s.developerUrl} target="_blank" className="text-green-400 hover:underline">{s.developerName}</a>
-              ) : (
-                <span className="text-green-400">{s.developerName}</span>
-              )}
-            </p>
-          )}
-        </div>
-      </div>
-    </footer>
-  );
+      {settings.newsletter.enabled && <div className="mt-12 flex flex-col gap-5 border-y border-white/20 py-8 lg:flex-row lg:items-center lg:justify-between"><div><h3 className="text-2xl font-black">{settings.newsletter.title}</h3><p className="mt-1 text-sm" style={{ color: settings.appearance.textColor }}>{settings.newsletter.description}</p>{newsletterState === 'success' && <p className="mt-2 text-xs font-bold text-emerald-300">Thanks — you are subscribed.</p>}{newsletterState === 'error' && <p className="mt-2 text-xs font-bold text-red-300">Please try again with a valid email.</p>}</div><form onSubmit={submitNewsletter} className="flex w-full max-w-2xl gap-2 rounded-2xl bg-white p-1.5"><input name="email" type="email" required placeholder={settings.newsletter.placeholder} className="min-w-0 flex-1 rounded-xl px-4 py-3 text-sm text-[#10264B] outline-none" /><button disabled={newsletterState === 'saving'} type="submit" className="rounded-xl px-6 py-3 text-sm font-black text-[#0B1D3A]" style={{ backgroundColor: accent }}>{newsletterState === 'saving' ? 'Saving…' : settings.newsletter.buttonText} <span aria-hidden="true">→</span></button></form></div>}
+      <div className="mt-8 flex flex-col gap-4 border-t border-white/20 pt-6 text-sm sm:flex-row sm:items-center sm:justify-between" style={{ color: settings.appearance.textColor }}><p>© {new Date().getFullYear()} {settings.siteName}. {settings.copyrightText}</p><div className="flex flex-wrap gap-4">{settings.legalLinks.filter((link) => link.enabled !== false).map((link, index) => <span key={`${link.href}-${index}`}>{renderLink(link, 'hover:text-white')}</span>)}<span>{settings.trustStatement}</span>{settings.showMadeInIndia && <span>Made in India 🇮🇳</span>}</div></div>
+    </div>
+  </footer>;
 }

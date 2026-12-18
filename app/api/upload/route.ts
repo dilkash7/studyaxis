@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { requireAdmin } from '@/lib/adminAuth';
 
 // Allowed MIME types
 const ALLOWED_TYPES: Record<string, string[]> = {
@@ -38,16 +38,7 @@ function getHumanFileSize(bytes: number): string {
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Auth check
-    const user = await requireAuth(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized. Please log in again.', code: 'AUTH_FAILED' },
-        { status: 401 }
-      );
-    }
-
-    // 2. Parse form data
+    // 1. Parse form data so college-admin uploads can be scoped server-side.
     let formData: FormData;
     try {
       formData = await req.formData();
@@ -65,6 +56,25 @@ export async function POST(req: NextRequest) {
 
     const file = formData.get('file') as File;
     const folder = (formData.get('folder') as string) || 'studyaxis';
+    const collegeIdValue = formData.get('collegeId');
+    const collegeId = typeof collegeIdValue === 'string' ? collegeIdValue : null;
+    const permissionValue = formData.get('permission');
+    const permission =
+      permissionValue === 'colleges' ||
+      permissionValue === 'campuses' ||
+      permissionValue === 'brochures' ||
+      permissionValue === 'fees'
+        ? permissionValue
+        : 'media';
+
+    // 2. Authorize the upload against the current Admin record and college assignment.
+    const authorization = await requireAdmin(req, { permission, collegeId });
+    if (!authorization.authorized) {
+      return NextResponse.json(
+        { error: authorization.error, code: 'AUTH_FAILED' },
+        { status: authorization.status }
+      );
+    }
 
     // 3. File presence check
     if (!file || !(file instanceof File) || file.size === 0) {

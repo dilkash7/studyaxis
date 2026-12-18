@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/models/User';
-import { requireAuth, signToken } from '@/lib/auth';
+import { requireStudent, signToken } from '@/lib/auth';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 
 export async function GET(req: NextRequest) {
   try {
-    const userPayload = requireAuth(req);
+    const userPayload = requireStudent(req);
     if (!userPayload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 // POST - Extend session (keep user logged in)
 export async function POST(req: NextRequest) {
   try {
-    const userPayload = requireAuth(req);
+    const userPayload = requireStudent(req);
     if (!userPayload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();

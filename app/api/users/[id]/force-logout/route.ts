@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/models/User';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const adminUser = await requireAuth(req);
+    const adminUser = requireAdminToken(req);
     // Ensure only superadmins can force logout students (or you can allow any admin if desired)
     if (!adminUser || adminUser.role !== 'superadmin') {
       return NextResponse.json({ error: 'Forbidden. Superadmin only.' }, { status: 403 });

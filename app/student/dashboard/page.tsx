@@ -1,495 +1,368 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import axios from 'axios';
-import Navbar from '@/components/frontend/Navbar';
-import Footer from '@/components/frontend/Footer';
-import { BookOpen, MapPin, Search, CheckCircle, Clock, XCircle, CreditCard, Heart, User as UserIcon, LogOut, File, Upload, FileText, Check, MessageSquare, Send } from 'lucide-react';
 import Link from 'next/link';
-import FileUploader from '@/components/ui/FileUploader';
+import StudentLayout from '@/components/student/StudentLayout';
+import {
+  Bookmark,
+  BookOpen,
+  FileText,
+  Clock,
+  Building2,
+  CheckCircle2,
+  Circle,
+  ArrowRight,
+  Sparkles,
+  MapPin,
+  Heart,
+  ChevronRight,
+  Award,
+  Calendar,
+  AlertCircle,
+} from 'lucide-react';
+import axios from 'axios';
 
 export default function StudentDashboard() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState<any>({});
-  const [savingProfile, setSavingProfile] = useState(false);
-  const router = useRouter();
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const token = localStorage.getItem('studentToken');
-    if (!token) {
-      router.push('/student/login');
-      return;
-    }
+    const token = typeof window !== 'undefined' ? localStorage.getItem('studentToken') : null;
+    if (!token) return;
 
-    axios.get('/api/student/dashboard', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    .then(res => {
-      setData(res.data);
-      setLoading(false);
-    })
-    .catch(() => {
-      localStorage.removeItem('studentToken');
-      router.push('/student/login');
-      // Intentionally not setting loading to false so the spinner stays until redirect completes
-    });
-  }, [router]);
-
-  const [uploadRecordId, setUploadRecordId] = useState<string | null>(null);
-  const [docTypeToUpload, setDocTypeToUpload] = useState('marks-card');
-
-  // Ticket states
-  const [ticketForm, setTicketForm] = useState({ subject: '', message: '' });
-  const [replyMessage, setReplyMessage] = useState('');
-  const [activeTicket, setActiveTicket] = useState<any>(null);
-
-  const handleCreateTicket = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const token = localStorage.getItem('studentToken');
-      const res = await axios.post('/api/student/tickets', ticketForm, { headers: { Authorization: `Bearer ${token}` } });
-      setData({ ...data, tickets: [res.data.ticket, ...(data.tickets || [])] });
-      setTicketForm({ subject: '', message: '' });
-      alert('Message sent successfully!');
-    } catch {
-      alert('Failed to send message.');
-    }
-  };
-
-  const handleReplyTicket = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeTicket) return;
-    try {
-      const token = localStorage.getItem('studentToken');
-      const res = await axios.post('/api/student/tickets', { ticketId: activeTicket._id, message: replyMessage }, { headers: { Authorization: `Bearer ${token}` } });
-      
-      const updatedTickets = data.tickets.map((t: any) => t._id === activeTicket._id ? res.data.ticket : t);
-      setData({ ...data, tickets: updatedTickets });
-      setActiveTicket(res.data.ticket);
-      setReplyMessage('');
-    } catch {
-      alert('Failed to send reply.');
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem('studentToken');
-      if (token) {
-        await axios.post('/api/student/logout', {}, { headers: { Authorization: `Bearer ${token}` } });
-      }
-    } catch (err) {
-      console.error('Logout error:', err);
-    } finally {
-      localStorage.removeItem('studentToken');
-      router.push('/');
-    }
-  };
-
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingProfile(true);
-    try {
-      const token = localStorage.getItem('studentToken');
-      const res = await axios.put('/api/student/profile', editForm, { headers: { Authorization: `Bearer ${token}` } });
-      setData({ ...data, user: res.data.user });
-      setShowEdit(false);
-    } catch {
-      alert('Failed to update profile.');
-    } finally {
-      setSavingProfile(false);
-    }
-  };
-
-  const handleDocUpload = async (uploadRes: any) => {
-    if (!uploadRecordId || !docTypeToUpload) return;
-    try {
-      const token = localStorage.getItem('studentToken');
-      const res = await axios.post('/api/student/student-records/documents', {
-        recordId: uploadRecordId,
-        documentType: docTypeToUpload,
-        fileUrl: uploadRes.url,
-        fileName: uploadRes.original_filename || 'document',
-        fileSize: uploadRes.bytes || 0
-      }, { headers: { Authorization: `Bearer ${token}` } });
-
-      // Update local state
-      if (res.data.success && data?.studentRecords) {
-        const updatedRecords = data.studentRecords.map((rec: any) => {
-          if (rec._id === uploadRecordId) {
-            return { ...rec, documents: [...(rec.documents || []), res.data.document] };
-          }
-          return rec;
-        });
-        setData({ ...data, studentRecords: updatedRecords });
-        setUploadRecordId(null);
-        alert('Document uploaded successfully! It is now pending admin verification.');
-      }
-    } catch {
-      alert('Failed to upload document. Please try again.');
-    }
-  };
+    axios
+      .get('/api/student/dashboard', { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => {
+        setData(res.data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err.response?.data?.error || 'Failed to load dashboard.');
+        setLoading(false);
+      });
+  }, []);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
+      <StudentLayout title="Student Dashboard">
+        <div className="py-20 flex flex-col items-center justify-center">
+          <div className="w-10 h-10 border-4 border-[#ECAA22] border-t-transparent rounded-full animate-spin" />
+          <p className="mt-3 text-xs font-bold text-slate-500">Loading your admission dashboard...</p>
+        </div>
+      </StudentLayout>
     );
   }
 
-  if (!data) return null;
+  if (error || !data) {
+    return (
+      <StudentLayout title="Student Dashboard">
+        <div className="p-6 bg-red-50 rounded-2xl border border-red-200 text-red-600 text-sm font-medium">
+          {error || 'Unable to load dashboard data.'}
+        </div>
+      </StudentLayout>
+    );
+  }
 
-  const { user, applications } = data;
+  const { student, stats, admissionJourney, recentActivity, recommendedColleges } = data;
 
   return (
-    <div className="bg-gray-50 min-h-screen flex flex-col">
-      <Navbar />
-      
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-10">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div>
-            <h1 className="text-3xl font-extrabold text-gray-900">Welcome back, {user.name.split(' ')[0]} 👋</h1>
-            <p className="text-gray-500 mt-1">Track your admissions, view saved colleges, and update your profile.</p>
-          </div>
-          <button 
-            onClick={handleLogout}
-            className="flex items-center gap-2 bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-xl hover:bg-gray-100 transition shadow-xs text-sm font-bold"
-          >
-            <LogOut size={16} /> Sign Out
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* LEFT COLUMN: Profile & Saved */}
-          <div className="lg:col-span-1 space-y-6">
-            
-            {/* Profile Card */}
-            <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-2xl font-bold">
-                  {user.name.charAt(0)}
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-gray-900">{user.name}</h2>
-                  <p className="text-sm text-gray-500">{user.email}</p>
-                  <p className="text-sm text-gray-500">{user.phone}</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => {
-                  setEditForm({ name: user.name, phone: user.phone, city: user.city || '', highestQualification: user.highestQualification || '' });
-                  setShowEdit(true);
-                }}
-                className="w-full bg-gray-50 text-gray-700 hover:bg-gray-100 py-2 rounded-xl text-sm font-bold transition border border-gray-200"
-              >
-                Edit Profile
-              </button>
+    <StudentLayout title="Overview">
+      <div className="space-y-6">
+        {/* ─────────────────────────────────────────────────────────────
+            TOP WELCOME BANNER (Personalized greeting with illustration)
+        ───────────────────────────────────────────────────────────── */}
+        <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-100 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {/* Student Avatar Illustration */}
+            <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-amber-50 border-2 border-[#ECAA22] p-1 flex items-center justify-center shrink-0 shadow-inner">
+              <span className="text-3xl">👩‍🎓</span>
+              <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] shadow-xs">
+                ✓
+              </span>
             </div>
 
-            {/* Saved Colleges */}
-            <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><Heart size={18} className="text-red-500" /> Saved Colleges</h2>
-                <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-lg text-xs font-bold">{user.savedColleges.length}</span>
-              </div>
-              
-              {user.savedColleges.length === 0 ? (
-                <p className="text-sm text-gray-500 text-center py-4">No colleges saved yet. Start exploring!</p>
-              ) : (
-                <div className="space-y-4">
-                  {user.savedColleges.map((c: any) => (
-                    <Link href={`/college/${c.slug}`} key={c._id} className="flex gap-3 items-center group cursor-pointer">
-                      <div className="w-12 h-12 bg-gray-100 rounded-lg shrink-0 overflow-hidden">
-                        {c.image && <img src={c.image} alt={c.name} className="w-full h-full object-cover" />}
-                      </div>
-                      <div className="overflow-hidden">
-                        <p className="text-sm font-bold text-gray-900 truncate group-hover:text-blue-600 transition">{c.name}</p>
-                        <p className="text-xs text-gray-500 flex items-center gap-1"><MapPin size={12} /> {c.city}, {c.state}</p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Notices & Messages */}
-            <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><FileText size={18} className="text-yellow-500" /> Notices & Messages</h2>
-                <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-lg text-xs font-bold">{data?.notices?.length || 0}</span>
-              </div>
-              
-              {(!data?.notices || data.notices.length === 0) ? (
-                <p className="text-sm text-gray-500 text-center py-4">No new notices.</p>
-              ) : (
-                <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
-                  {data.notices.map((n: any) => (
-                    <div key={n._id} className={`p-3 rounded-xl border ${n.priority === 'urgent' ? 'border-red-200 bg-red-50' : n.priority === 'high' ? 'border-orange-200 bg-orange-50' : 'border-gray-100 bg-gray-50'}`}>
-                      <div className="flex justify-between items-start mb-1">
-                        <h3 className="text-sm font-bold text-gray-900">{n.title}</h3>
-                        {n.targetEmails?.includes(user.email) && <span className="bg-blue-100 text-blue-700 text-[10px] px-1.5 py-0.5 rounded font-bold">Direct Message</span>}
-                      </div>
-                      <p className="text-xs text-gray-600 line-clamp-3 mb-2">{n.content}</p>
-                      <div className="flex justify-between items-center text-[10px]">
-                        <span className="font-bold text-gray-500">{new Date(n.publishDate || n.createdAt).toLocaleDateString()}</span>
-                        <span className="text-gray-400">By {n.createdBy || 'Admin'}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Support Tickets */}
-            <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6">
-              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2"><MessageSquare size={18} className="text-purple-500" /> Help & Support Chat</h2>
-              
-              {!activeTicket ? (
-                <>
-                  <form onSubmit={handleCreateTicket} className="mb-6 space-y-3">
-                    <input required placeholder="Subject..." value={ticketForm.subject} onChange={e => setTicketForm({...ticketForm, subject: e.target.value})} className="w-full text-sm p-2.5 border border-gray-200 rounded-xl outline-none focus:border-purple-500 bg-gray-50" />
-                    <textarea required placeholder="Message admin..." value={ticketForm.message} onChange={e => setTicketForm({...ticketForm, message: e.target.value})} rows={2} className="w-full text-sm p-2.5 border border-gray-200 rounded-xl outline-none focus:border-purple-500 bg-gray-50"></textarea>
-                    <button type="submit" className="w-full bg-purple-600 text-white font-bold text-sm py-2.5 rounded-xl hover:bg-purple-700 transition flex items-center justify-center gap-2">
-                      <Send size={14} /> Send Message
-                    </button>
-                  </form>
-                  
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Previous Chats</h3>
-                    {data?.tickets?.length > 0 ? data.tickets.map((t: any) => (
-                      <div key={t._id} onClick={() => setActiveTicket(t)} className="p-3 bg-gray-50 rounded-xl border border-gray-100 cursor-pointer hover:bg-purple-50 hover:border-purple-200 transition group">
-                        <div className="flex justify-between items-start mb-1">
-                          <h4 className="text-sm font-bold text-gray-900 group-hover:text-purple-700 truncate pr-2">{t.subject}</h4>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${t.status === 'Open' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}`}>{t.status}</span>
-                        </div>
-                        <p className="text-xs text-gray-500 flex justify-between">
-                          <span>{t.messages?.length || 0} messages</span>
-                          {t.unreadByStudent && <span className="text-red-500 font-bold">New Reply!</span>}
-                        </p>
-                      </div>
-                    )) : <p className="text-xs text-gray-400">No support chats yet.</p>}
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col h-[400px]">
-                  <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-100">
-                    <h3 className="text-sm font-bold text-gray-900 truncate pr-4">{activeTicket.subject}</h3>
-                    <button onClick={() => setActiveTicket(null)} className="text-xs text-gray-500 hover:text-gray-900 font-bold bg-gray-100 px-2 py-1 rounded-lg">Back</button>
-                  </div>
-                  
-                  <div className="flex-1 overflow-y-auto space-y-3 pr-2 mb-4">
-                    {activeTicket.messages?.map((m: any, i: number) => (
-                      <div key={i} className={`flex flex-col max-w-[90%] ${m.sender === 'student' ? 'ml-auto items-end' : 'mr-auto items-start'}`}>
-                        <span className="text-[10px] text-gray-400 mb-0.5 px-1">{m.senderName || m.sender}</span>
-                        <div className={`p-3 rounded-2xl text-sm ${m.sender === 'student' ? 'bg-purple-600 text-white rounded-br-none' : 'bg-gray-100 text-gray-800 rounded-bl-none'}`}>
-                          {m.content}
-                        </div>
-                        <span className="text-[9px] text-gray-400 mt-0.5">{new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                      </div>
-                    ))}
-                  </div>
-                  
-                  {activeTicket.status === 'Open' ? (
-                    <form onSubmit={handleReplyTicket} className="flex gap-2">
-                      <input required value={replyMessage} onChange={e => setReplyMessage(e.target.value)} placeholder="Type a reply..." className="flex-1 text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-purple-500" />
-                      <button type="submit" className="bg-purple-600 text-white p-2.5 rounded-xl hover:bg-purple-700 transition shrink-0"><Send size={16} /></button>
-                    </form>
-                  ) : (
-                    <div className="text-center p-2 bg-gray-50 rounded-xl text-xs text-gray-500">This ticket has been closed by an admin.</div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Admissions & Applications */}
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* Admissions & Document Uploads */}
-            {data?.studentRecords && data.studentRecords.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                  <CheckCircle size={20} className="text-green-600" /> My Official Admissions
-                </h2>
-                
-                <div className="space-y-6">
-                  {data.studentRecords.map((record: any) => (
-                    <div key={record._id} className="border border-green-100 bg-green-50/30 rounded-xl p-5">
-                      <div className="flex justify-between items-start mb-4">
-                        <div>
-                          <h3 className="text-lg font-bold text-gray-900">{record.collegeId?.name || record.collegeName}</h3>
-                          <p className="text-sm font-semibold text-gray-700 mt-1">{record.courseId?.name || record.courseName} (Class of {record.admissionYear})</p>
-                          <p className="text-xs text-gray-500 mt-1">Admission No: {record.admissionNumber}</p>
-                        </div>
-                        <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
-                          {record.status}
-                        </span>
-                      </div>
-
-                      {/* Documents Section */}
-                      <div className="mt-5 border-t border-green-100 pt-5">
-                        <h4 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-                          <FileText size={16} className="text-blue-600" /> Required Documents
-                        </h4>
-
-                        <div className="space-y-3 mb-5">
-                          {record.documents?.length > 0 ? record.documents.map((doc: any, i: number) => (
-                            <div key={i} className="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-100">
-                              <div className="flex items-center gap-3">
-                                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg"><File size={16} /></div>
-                                <div>
-                                  <p className="text-sm font-bold text-gray-800">{doc.fileName || doc.documentType}</p>
-                                  <p className="text-[10px] text-gray-500 uppercase">{doc.documentType.replace(/-/g, ' ')}</p>
-                                </div>
-                              </div>
-                              <div className="flex flex-col items-end gap-1">
-                                <span className={`text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1
-                                  ${doc.verificationStatus === 'verified' ? 'bg-green-100 text-green-700' : 
-                                    doc.verificationStatus === 'rejected' ? 'bg-red-100 text-red-700' : 
-                                    'bg-yellow-100 text-yellow-700'}`}>
-                                  {doc.verificationStatus === 'verified' ? <Check size={10}/> : doc.verificationStatus === 'rejected' ? <XCircle size={10}/> : <Clock size={10}/>}
-                                  {doc.verificationStatus}
-                                </span>
-                                {doc.adminNotes && <span className="text-[10px] text-red-500 font-medium">Note: {doc.adminNotes}</span>}
-                              </div>
-                            </div>
-                          )) : (
-                            <p className="text-sm text-gray-500 italic">No documents uploaded yet.</p>
-                          )}
-                        </div>
-
-                        {/* Upload Controls */}
-                        {uploadRecordId === record._id ? (
-                          <div className="bg-white p-4 rounded-xl border border-blue-100 space-y-3">
-                            <h5 className="text-xs font-bold text-gray-700 uppercase tracking-wider">Upload New Document</h5>
-                            <select value={docTypeToUpload} onChange={e => setDocTypeToUpload(e.target.value)} className="w-full text-sm p-2 border border-gray-200 rounded-lg outline-none focus:border-blue-500">
-                              <option value="marks-card">Marks Card</option>
-                              <option value="aadhaar">Aadhaar Card</option>
-                              <option value="student-photo">Student Photo</option>
-                              <option value="transfer-certificate">Transfer Certificate</option>
-                              <option value="other">Other</option>
-                            </select>
-                            <FileUploader 
-                              label="Upload File"
-                              accept="image/*,.pdf"
-                              folder="studyaxis/student-docs"
-                              onUploadComplete={handleDocUpload}
-                            />
-                            <button onClick={() => setUploadRecordId(null)} className="text-xs text-gray-500 hover:text-gray-700 font-medium mt-2">Cancel Upload</button>
-                          </div>
-                        ) : (
-                          <button onClick={() => setUploadRecordId(record._id)} className="text-sm font-bold text-blue-600 bg-blue-50 px-4 py-2 rounded-lg hover:bg-blue-100 transition flex items-center gap-2">
-                            <Upload size={16} /> Add Document
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Applications */}
-            <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 h-full">
-              <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                <BookOpen size={20} className="text-blue-600" /> My Applications
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-[#10264A] tracking-tight">
+                Welcome back, {student?.fullName?.split(' ')[0]}! 👋
               </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Continue your admission journey with StudyAxis.
+              </p>
+            </div>
+          </div>
 
-              {applications.length === 0 ? (
-                <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl">
-                  <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Search size={28} />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/student/colleges"
+              className="py-2.5 px-4 rounded-xl bg-[#10264A] hover:bg-[#0c1e3a] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+            >
+              <Building2 size={14} /> Explore Colleges
+            </Link>
+            <Link
+              href="/student/counselling"
+              className="py-2.5 px-4 rounded-xl bg-[#ECAA22] hover:bg-[#d69919] text-[#10264A] text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+            >
+              Get Counselling
+            </Link>
+          </div>
+        </div>
+
+        {/* ─────────────────────────────────────────────────────────────
+            4 COMPACT SUMMARY CARDS (Actual DB Metrics)
+        ───────────────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* Card 1: Saved Colleges */}
+          <Link
+            href="/student/saved?tab=colleges"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-xs hover:border-[#ECAA22] transition flex flex-col justify-between group"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#ECAA22] flex items-center justify-center">
+                <Bookmark size={20} />
+              </div>
+              <span className="text-2xl sm:text-3xl font-black text-[#10264A] group-hover:text-[#ECAA22] transition">
+                {stats?.savedColleges || 0}
+              </span>
+            </div>
+            <p className="text-xs font-bold text-slate-600">Saved Colleges</p>
+          </Link>
+
+          {/* Card 2: Saved Courses */}
+          <Link
+            href="/student/saved?tab=courses"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-xs hover:border-[#ECAA22] transition flex flex-col justify-between group"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <BookOpen size={20} />
+              </div>
+              <span className="text-2xl sm:text-3xl font-black text-[#10264A] group-hover:text-blue-600 transition">
+                {stats?.savedCourses || 0}
+              </span>
+            </div>
+            <p className="text-xs font-bold text-slate-600">Saved Courses</p>
+          </Link>
+
+          {/* Card 3: Active Enquiries */}
+          <Link
+            href="/student/enquiries"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-xs hover:border-[#ECAA22] transition flex flex-col justify-between group"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
+                <FileText size={20} />
+              </div>
+              <span className="text-2xl sm:text-3xl font-black text-[#10264A] group-hover:text-orange-600 transition">
+                {stats?.activeEnquiries || 0}
+              </span>
+            </div>
+            <p className="text-xs font-bold text-slate-600">Active Enquiries</p>
+          </Link>
+
+          {/* Card 4: Applications in Progress */}
+          <Link
+            href="/student/applications"
+            className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-xs hover:border-[#ECAA22] transition flex flex-col justify-between group"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <Clock size={20} />
+              </div>
+              <span className="text-2xl sm:text-3xl font-black text-[#10264A] group-hover:text-purple-600 transition">
+                {stats?.applicationsInProgress || 0}
+              </span>
+            </div>
+            <p className="text-xs font-bold text-slate-600">Application in Progress</p>
+          </Link>
+        </div>
+
+        {/* ─────────────────────────────────────────────────────────────
+            MAIN SPLIT: ADMISSION JOURNEY + RECENT ACTIVITY
+        ───────────────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* LEFT: My Admission Journey (Vertical Stepper) */}
+          <div className="lg:col-span-6 bg-white p-6 rounded-3xl border border-slate-100 shadow-xs">
+            <div className="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-black text-[#10264A]">My Admission Journey</h3>
+                <p className="text-xs text-slate-500">Track your progress toward college enrollment</p>
+              </div>
+              <span className="text-[11px] font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                Step {admissionJourney.filter((s: any) => s.completed).length} of 5
+              </span>
+            </div>
+
+            <div className="relative pl-6 space-y-6 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+              {admissionJourney.map((step: any, idx: number) => {
+                const isCompleted = step.completed;
+                const isCurrent = !isCompleted && (idx === 0 || admissionJourney[idx - 1]?.completed);
+
+                return (
+                  <div key={step.id} className="relative group">
+                    {/* Stepper Node Icon */}
+                    <div
+                      className={`absolute -left-6 top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition ${
+                        isCompleted
+                          ? 'bg-emerald-500 text-white shadow-xs'
+                          : isCurrent
+                          ? 'bg-[#ECAA22] text-[#10264A] ring-4 ring-amber-100'
+                          : 'bg-slate-200 text-slate-400'
+                      }`}
+                    >
+                      {isCompleted ? <CheckCircle2 size={16} /> : <span>{step.id}</span>}
+                    </div>
+
+                    <div className="pl-3">
+                      <p
+                        className={`text-sm font-extrabold ${
+                          isCompleted
+                            ? 'text-[#10264A]'
+                            : isCurrent
+                            ? 'text-[#10264A]'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {step.description || (isCompleted ? 'Completed' : 'Pending completion')}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900">No applications yet</h3>
-                  <p className="text-gray-500 mt-2 max-w-sm mx-auto">Find your dream college and apply directly through StudyAxis.</p>
-                  <Link href="/search" className="inline-block mt-6 bg-blue-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-blue-700 transition">
-                    Explore Colleges
-                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* RIGHT: Recent Activity Card */}
+          <div className="lg:col-span-6 bg-white p-6 rounded-3xl border border-slate-100 shadow-xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
+                <h3 className="text-base font-black text-[#10264A]">Recent Activity</h3>
+                <Link
+                  href="/student/applications"
+                  className="text-xs font-bold text-[#ECAA22] hover:underline"
+                >
+                  View All
+                </Link>
+              </div>
+
+              {recentActivity.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 text-xs">
+                  <Clock size={28} className="mx-auto mb-2 text-slate-300" />
+                  No recent activities recorded yet. Explore and save colleges to see your updates here!
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {applications.map((app: any) => (
-                    <Link href={`/student/applications/${app._id}`} key={app._id} className="block border border-gray-100 rounded-xl p-5 hover:border-blue-300 hover:shadow-md transition bg-white cursor-pointer group">
-                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div>
-                          <div className="flex items-center gap-3 mb-2">
-                            <span className="text-xs font-bold text-gray-400 font-mono group-hover:text-blue-500 transition">{app.applicationNumber}</span>
-                            <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider
-                              ${app.status === 'Accepted' ? 'bg-green-100 text-green-700' :
-                                app.status === 'Rejected' ? 'bg-red-100 text-red-700' :
-                                app.status === 'Enrolled' ? 'bg-emerald-100 text-emerald-800' :
-                                app.status === 'Documents Pending' ? 'bg-orange-100 text-orange-700 animate-pulse' :
-                                'bg-yellow-100 text-yellow-700'
-                              }`}
-                            >
-                              {app.status}
-                            </span>
-                          </div>
-                          <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition">{app.collegeName || app.college?.name}</h3>
-                          <p className="text-sm text-gray-500 mt-1">Course: <span className="font-semibold text-gray-700">{app.course}</span></p>
-                        </div>
-                        
-                        <div className="text-right flex flex-col items-end gap-2">
-                          <div className="text-right">
-                            <p className="text-xs text-gray-400">Submitted</p>
-                            <p className="text-sm font-semibold text-gray-700">
-                              {new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).format(new Date(app.submittedAt))}
-                            </p>
-                          </div>
-                          <span className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                            View & Upload &rarr;
-                          </span>
-                        </div>
+                  {recentActivity.map((act: any) => (
+                    <div
+                      key={act.id}
+                      className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-slate-100/80 transition"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white border border-slate-200 text-[#10264A] flex items-center justify-center shrink-0 mt-0.5">
+                        {act.type === 'save' && <Bookmark size={15} className="text-[#ECAA22]" />}
+                        {act.type === 'enquiry' && <FileText size={15} className="text-orange-500" />}
+                        {act.type === 'application' && <Award size={15} className="text-blue-500" />}
+                        {act.type === 'document' && <Sparkles size={15} className="text-purple-500" />}
                       </div>
-                    </Link>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-slate-800 truncate">{act.title}</p>
+                        <p className="text-[11px] text-slate-500">{act.subtitle}</p>
+                      </div>
+                      <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
+                        {act.timestamp ? new Date(act.timestamp).toLocaleDateString() : ''}
+                      </span>
+                    </div>
                   ))}
                 </div>
               )}
             </div>
-          </div>
 
-        </div>
-      </main>
-
-      {/* Edit Profile Modal */}
-      {showEdit && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Edit Profile</h2>
-            <form onSubmit={handleSaveProfile} className="space-y-4">
+            {/* Quick Profile Booster Banner */}
+            <div className="mt-6 p-4 rounded-2xl bg-gradient-to-r from-[#10264A] to-[#1c3d70] text-white flex items-center justify-between">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Full Name</label>
-                <input required type="text" value={editForm.name || ''} onChange={e => setEditForm({...editForm, name: e.target.value})} className="w-full border-gray-300 rounded-xl px-4 py-3 border focus:ring-2 focus:ring-blue-600 outline-none" />
+                <p className="text-xs font-bold text-[#ECAA22]">Boost Your Chances</p>
+                <p className="text-xs text-slate-200 mt-0.5">Upload verified documents to expedite admission</p>
               </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Phone Number</label>
-                <input required type="tel" value={editForm.phone || ''} onChange={e => setEditForm({...editForm, phone: e.target.value})} className="w-full border-gray-300 rounded-xl px-4 py-3 border focus:ring-2 focus:ring-blue-600 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">City</label>
-                <input type="text" value={editForm.city || ''} onChange={e => setEditForm({...editForm, city: e.target.value})} className="w-full border-gray-300 rounded-xl px-4 py-3 border focus:ring-2 focus:ring-blue-600 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Highest Qualification</label>
-                <input type="text" value={editForm.highestQualification || ''} onChange={e => setEditForm({...editForm, highestQualification: e.target.value})} className="w-full border-gray-300 rounded-xl px-4 py-3 border focus:ring-2 focus:ring-blue-600 outline-none" />
-              </div>
-              
-              <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => setShowEdit(false)} className="flex-1 bg-gray-100 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-200 transition">Cancel</button>
-                <button disabled={savingProfile} type="submit" className="flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition disabled:opacity-50">
-                  {savingProfile ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
+              <Link
+                href="/student/documents"
+                className="py-1.5 px-3 rounded-lg bg-[#ECAA22] text-[#10264A] text-xs font-extrabold hover:bg-amber-400 transition"
+              >
+                Upload
+              </Link>
+            </div>
           </div>
         </div>
-      )}
 
-      <Footer />
-    </div>
+        {/* ─────────────────────────────────────────────────────────────
+            BOTTOM: RECOMMENDED COLLEGES (Discovery preview)
+        ───────────────────────────────────────────────────────────── */}
+        {recommendedColleges && recommendedColleges.length > 0 && (
+          <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-xs">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-black text-[#10264A]">Recommended Colleges</h3>
+                <p className="text-xs text-slate-500">Top institutions matching your state and interests</p>
+              </div>
+              <Link
+                href="/student/colleges"
+                className="text-xs font-bold text-[#10264A] hover:text-[#ECAA22] flex items-center gap-1 transition"
+              >
+                Explore All Colleges <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {recommendedColleges.map((college: any) => (
+                <div
+                  key={college._id}
+                  className="rounded-2xl border border-slate-200 overflow-hidden hover:border-[#ECAA22] transition group flex flex-col justify-between"
+                >
+                  <div className="relative h-36 bg-slate-100">
+                    <img
+                      src={college.image || 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=600&q=80'}
+                      alt={college.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    <div className="absolute top-2.5 right-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-white/90 backdrop-blur-xs text-[10px] font-bold text-[#10264A]">
+                        {college.accreditation || 'NAAC A+'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 flex flex-col flex-1 justify-between">
+                    <div>
+                      <h4 className="text-sm font-extrabold text-[#10264A] line-clamp-1 group-hover:text-[#ECAA22] transition">
+                        {college.name}
+                      </h4>
+                      <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                        <MapPin size={12} className="text-slate-400" />
+                        {college.city}, {college.state || 'India'}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <Link
+                        href={`/college/${college.slug || college._id}`}
+                        className="text-xs font-bold text-[#10264A] hover:text-[#ECAA22] transition"
+                      >
+                        View Details →
+                      </Link>
+                      <Link
+                        href={`/student/counselling?college=${encodeURIComponent(college.name)}`}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition"
+                      >
+                        Enquire
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </StudentLayout>
   );
 }

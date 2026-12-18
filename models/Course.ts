@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
+import { generateCourseSlug } from '@/lib/courseClassifier';
+export { generateCourseSlug };
 
 const CourseSchema = new mongoose.Schema({
   name: { type: String, required: true }, // The strict, normalized canonical name
   rawName: { type: String }, // The original name from user/OCR
-  slug: { type: String, unique: true, sparse: true },
+  slug: { type: String, sparse: true },
   description: { type: String },
   duration: { type: String }, // e.g., "4 Years", "2 Years"
   durationMonths: { type: Number },
@@ -21,7 +23,7 @@ const CourseSchema = new mongoose.Schema({
   campusName: { type: String },
   
   // Course Level
-  courseType: { type: String, default: 'UG' },
+  courseType: { type: String },
   seats: { type: Number },
   eligibility: { type: String },
   entranceExam: { type: String }, // e.g. NEET, JEE, KCET
@@ -41,9 +43,28 @@ const CourseSchema = new mongoose.Schema({
 
 // ── Performance Optimization: Database Indexes ──
 CourseSchema.index({ collegeId: 1 });
+CourseSchema.index({ collegeId: 1, slug: 1 }, { unique: true, sparse: true });
 CourseSchema.index({ campusId: 1 });
 CourseSchema.index({ mainCategory: 1, degreeType: 1 });
 CourseSchema.index({ name: 'text', specialization: 'text' });
-CourseSchema.index({ slug: 1 });
+
+CourseSchema.pre('save', async function () {
+  if (!this.slug && this.name) {
+    const baseSlug = generateCourseSlug(this.name, this.degreeType || undefined);
+    let slug = baseSlug;
+    let counter = 1;
+    const Model = mongoose.models.Course || mongoose.model('Course', CourseSchema);
+    // Ensure uniqueness within the same college
+    while (await Model.findOne({
+      slug,
+      collegeId: this.collegeId,
+      _id: { $ne: this._id }
+    })) {
+      slug = `${baseSlug}-${counter}`;
+      counter++;
+    }
+    this.slug = slug;
+  }
+});
 
 export default mongoose.models.Course || mongoose.model('Course', CourseSchema);

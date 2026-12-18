@@ -1,32 +1,16 @@
 import { connectDB } from '@/lib/mongodb';
 import StudentRecord from '@/models/StudentRecord';
-import { verifyToken, getTokenFromRequest } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
-
-function checkStudentRecordAccess(req: NextRequest) {
-  const token = getTokenFromRequest(req);
-  if (!token) return null;
-  const payload = verifyToken(token);
-  if (!payload) return null;
-  if (
-    payload.role === 'superadmin' ||
-    payload.detailedPermissions?.studentRecords === true
-  ) {
-    return payload;
-  }
-  return null;
-}
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const payload = checkStudentRecordAccess(req);
-    if (!payload) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 403 });
-    }
+    const guard = await requireAdminApi(req, { permission: 'studentRecords', action: 'view' });
+    if (!guard.ok) return guard.response;
 
     const { id } = await params;
     await connectDB();
@@ -44,8 +28,9 @@ export async function GET(
     }
 
     return NextResponse.json({ success: true, data: student });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
 
@@ -54,25 +39,19 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const payload = checkStudentRecordAccess(req);
-    if (!payload) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 403 });
-    }
+    const guard = await requireAdminApi(req, { permission: 'studentRecords', action: 'edit' });
+    if (!guard.ok) return guard.response;
 
     const { id } = await params;
     await connectDB();
 
     const data = await req.json();
-    if (!data.campusId) {
-      data.campusId = null;
-    }
-    if (!data.admissionCategory) {
-      data.admissionCategory = null;
-    }
+    if (!data.campusId) data.campusId = null;
+    if (!data.admissionCategory) data.admissionCategory = null;
 
     const student = await StudentRecord.findByIdAndUpdate(
       id,
-      { ...data, updatedBy: payload.id },
+      { ...data, updatedBy: guard.admin.id },
       { new: true }
     )
       .populate('collegeId', 'name')
@@ -84,10 +63,18 @@ export async function PUT(
       return NextResponse.json({ success: false, error: 'Student not found' }, { status: 404 });
     }
 
-    await logAdminAction({ adminId: payload.id, adminName: payload.name, action: 'update', module: 'student-records', description: `Updated student: ${student.firstName} ${student.lastName}`, targetId: id });
+    await logAdminAction({
+      adminId: guard.admin.id,
+      adminName: guard.admin.name,
+      action: 'update',
+      module: 'student-records',
+      description: `Updated student: ${student.firstName} ${student.lastName}`,
+      targetId: id,
+    });
     return NextResponse.json({ success: true, data: student });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
 
@@ -96,10 +83,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const payload = checkStudentRecordAccess(req);
-    if (!payload) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 403 });
-    }
+    const guard = await requireAdminApi(req, { permission: 'studentRecords', action: 'delete' });
+    if (!guard.ok) return guard.response;
 
     const { id } = await params;
     await connectDB();
@@ -110,9 +95,17 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: 'Student not found' }, { status: 404 });
     }
 
-    await logAdminAction({ adminId: payload.id, adminName: payload.name, action: 'delete', module: 'student-records', description: `Deleted student: ${student.firstName} ${student.lastName}`, targetId: id });
+    await logAdminAction({
+      adminId: guard.admin.id,
+      adminName: guard.admin.name,
+      action: 'delete',
+      module: 'student-records',
+      description: `Deleted student: ${student.firstName} ${student.lastName}`,
+      targetId: id,
+    });
     return NextResponse.json({ success: true, message: 'Student record deleted' });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

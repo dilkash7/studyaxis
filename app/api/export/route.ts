@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import { toCSV } from '@/lib/export';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 // Dynamic model imports
 const modelMap: Record<string, () => Promise<any>> = {
@@ -19,7 +19,6 @@ const modelMap: Record<string, () => Promise<any>> = {
   scholarships: () => import('@/models/Scholarship').then(m => m.default),
   testimonials: () => import('@/models/Testimonial').then(m => m.default),
   events: () => import('@/models/Event').then(m => m.default),
-  placements: () => import('@/models/Placement').then(m => m.default),
   alumni: () => import('@/models/Alumni').then(m => m.default),
   faculty: () => import('@/models/Faculty').then(m => m.default),
   inquiries: () => import('@/models/Inquiry').then(m => m.default),
@@ -29,7 +28,7 @@ const modelMap: Record<string, () => Promise<any>> = {
 };
 
 export async function GET(req: NextRequest) {
-  const user = await requireAuth(req);
+  const user = requireAdminToken(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   await connectDB();
 

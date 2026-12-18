@@ -4,6 +4,11 @@ import Course from '@/models/Course';
 import Fees from '@/models/Fees';
 import Campus from '@/models/Campus';
 import AdmissionCategory from '@/models/AdmissionCategory';
+import Student from '@/models/Student';
+import Lead from '@/models/Lead';
+import Application from '@/models/Application';
+import Admin from '@/models/Admin';
+import { requireAdminApi } from '@/lib/adminGuard';
 import { NextRequest, NextResponse } from 'next/server';
 
 interface SearchQuery {
@@ -28,7 +33,173 @@ export async function POST(req: NextRequest) {
   try {
     await connectDB();
     
-    const query: SearchQuery = await req.json();
+    const body: any = await req.json();
+
+    // Multi-entity global search branch — exposes student/lead/admin PII,
+    // so it requires an authenticated admin session. Public callers only
+    // use the college/course filter branch below.
+    if (typeof body.query === 'string' && (body.types || body.query !== undefined)) {
+      const guard = await requireAdminApi(req);
+      if (!guard.ok) return guard.response;
+      const q = body.query.trim();
+      const types: string[] = body.types || ['students', 'colleges', 'courses', 'leads', 'applications', 'admins'];
+      if (!q) {
+        return NextResponse.json({ success: true, data: [], results: [] });
+      }
+
+      const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const results: Array<{ type: string; id: string; title: string; subtitle: string; url: string }> = [];
+
+      const searchPromises: Promise<any>[] = [];
+
+      if (types.includes('students')) {
+        searchPromises.push(
+          Student.find({
+            $or: [{ fullName: regex }, { email: regex }, { phone: regex }],
+          })
+            .select('fullName email phone accountStatus')
+            .limit(10)
+            .lean()
+            .then((items: any[]) => {
+              items.forEach((item) => {
+                results.push({
+                  type: 'student',
+                  id: item._id.toString(),
+                  title: item.fullName,
+                  subtitle: `${item.email || ''}${item.phone ? ' • ' + item.phone : ''}`,
+                  url: `/admin/students/${item._id}`,
+                });
+              });
+            })
+            .catch(() => {})
+        );
+      }
+
+      if (types.includes('colleges')) {
+        searchPromises.push(
+          College.find({
+            $or: [{ name: regex }, { city: regex }, { state: regex }],
+          })
+            .select('name city state')
+            .limit(10)
+            .lean()
+            .then((items: any[]) => {
+              items.forEach((item) => {
+                results.push({
+                  type: 'college',
+                  id: item._id.toString(),
+                  title: item.name,
+                  subtitle: `${item.city || ''}${item.state ? ', ' + item.state : ''}`,
+                  url: `/admin/colleges?id=${item._id}`,
+                });
+              });
+            })
+            .catch(() => {})
+        );
+      }
+
+      if (types.includes('courses')) {
+        searchPromises.push(
+          Course.find({
+            $or: [{ name: regex }, { degreeType: regex }, { specialization: regex }],
+          })
+            .select('name degreeType specialization')
+            .limit(10)
+            .lean()
+            .then((items: any[]) => {
+              items.forEach((item) => {
+                results.push({
+                  type: 'course',
+                  id: item._id.toString(),
+                  title: item.name,
+                  subtitle: `${item.degreeType || ''}${item.specialization ? ' • ' + item.specialization : ''}`,
+                  url: `/admin/courses?search=${encodeURIComponent(item.name)}`,
+                });
+              });
+            })
+            .catch(() => {})
+        );
+      }
+
+      if (types.includes('leads')) {
+        searchPromises.push(
+          Lead.find({
+            $or: [{ name: regex }, { email: regex }, { phone: regex }, { course: regex }],
+          })
+            .select('name course phone email')
+            .limit(10)
+            .lean()
+            .then((items: any[]) => {
+              items.forEach((item) => {
+                results.push({
+                  type: 'lead',
+                  id: item._id.toString(),
+                  title: item.name,
+                  subtitle: `${item.course ? item.course + ' • ' : ''}${item.phone || item.email || ''}`,
+                  url: `/admin/leads?id=${item._id}`,
+                });
+              });
+            })
+            .catch(() => {})
+        );
+      }
+
+      if (types.includes('applications')) {
+        searchPromises.push(
+          Application.find({
+            $or: [{ studentName: regex }, { applicationNumber: regex }, { course: regex }, { phone: regex }],
+          })
+            .select('studentName applicationNumber course status')
+            .limit(10)
+            .lean()
+            .then((items: any[]) => {
+              items.forEach((item) => {
+                results.push({
+                  type: 'application',
+                  id: item._id.toString(),
+                  title: `${item.studentName}${item.applicationNumber ? ' (' + item.applicationNumber + ')' : ''}`,
+                  subtitle: `${item.course || ''}${item.status ? ' • ' + item.status : ''}`,
+                  url: `/admin/applications?search=${encodeURIComponent(item.applicationNumber || item.studentName)}`,
+                });
+              });
+            })
+            .catch(() => {})
+        );
+      }
+
+      if (types.includes('admins')) {
+        searchPromises.push(
+          Admin.find({
+            $or: [{ name: regex }, { email: regex }, { role: regex }],
+          })
+            .select('name email role')
+            .limit(10)
+            .lean()
+            .then((items: any[]) => {
+              items.forEach((item) => {
+                results.push({
+                  type: 'admin',
+                  id: item._id.toString(),
+                  title: item.name,
+                  subtitle: `${item.email} • ${item.role}`,
+                  url: `/admin/admins?search=${encodeURIComponent(item.name)}`,
+                });
+              });
+            })
+            .catch(() => {})
+        );
+      }
+
+      await Promise.all(searchPromises);
+
+      return NextResponse.json({
+        success: true,
+        data: results,
+        results: results,
+      });
+    }
+    
+    const query: SearchQuery = body;
     
     const {
       campus,

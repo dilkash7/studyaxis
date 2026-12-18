@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import Ticket from '@/models/Ticket';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const adminPayload = await requireAuth(req);
+    const adminPayload = requireAdminToken(req);
     if (!adminPayload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;
@@ -48,7 +48,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const adminPayload = await requireAuth(req);
+    const adminPayload = requireAdminToken(req);
     if (!adminPayload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;
@@ -69,7 +69,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const adminPayload = await requireAuth(req);
+    const adminPayload = requireAdminToken(req);
     if (!adminPayload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;

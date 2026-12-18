@@ -16,26 +16,42 @@ export async function POST(req: NextRequest) {
     await connectDB();
     const { email, password } = await req.json();
 
-    const admin = await Admin.findOne({ email });
+    const cleanEmail = (typeof email === 'string' ? email : '').trim().toLowerCase();
+    const cleanPassword = typeof password === 'string' ? password : '';
+
+    if (!cleanEmail || !cleanPassword) {
+      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
+    }
+
+    const admin = await Admin.findOne({
+      $or: [
+        { email: cleanEmail },
+        { email: { $regex: new RegExp(`^${cleanEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } }
+      ]
+    });
     if (!admin) return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
 
-    const isMatch = await bcrypt.compare(password, admin.password);
+    if (admin.isActive === false) {
+      return NextResponse.json({ error: 'Account is deactivated. Please contact support.' }, { status: 403 });
+    }
+
+    const isMatch = await bcrypt.compare(cleanPassword, admin.password);
     if (!isMatch) return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
 
     const sessionToken = crypto.randomUUID();
-    
+
     // Update active session and last login
-    await Admin.findByIdAndUpdate(admin._id, { 
+    await Admin.findByIdAndUpdate(admin._id, {
       lastLogin: new Date(),
-      sessionToken 
+      sessionToken
     });
 
-    const token = signToken({ 
-      id: admin._id, 
-      email: admin.email, 
-      role: admin.role, 
+    const token = signToken({
+      id: admin._id,
+      email: admin.email,
+      role: admin.role,
       name: admin.name,
-      sessionToken 
+      sessionToken
     }, '2h'); // 2 hour idle timeout for admins
 
     // Update last login timestamp

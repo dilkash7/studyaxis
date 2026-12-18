@@ -5,9 +5,13 @@ import Course from '@/models/Course';
 import Fees from '@/models/Fees';
 import Campus from '@/models/Campus';
 import AdminLog from '@/models/AdminLog';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'dashboard', action: 'view' });
+    if (!guard.ok) return guard.response;
+
     await connectDB();
 
     const [

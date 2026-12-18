@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import Accreditation from '@/models/Accreditation';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   await connectDB();
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireAuth(req);
+  const user = requireAdminToken(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   await connectDB();
   const body = await req.json();

@@ -3,12 +3,16 @@ import AdmissionCategory from '@/models/AdmissionCategory';
 import College from '@/models/College';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'categories', action: 'view' });
+    if (!guard.ok) return guard.response;
+
     const { id } = await params;
     await connectDB();
     
@@ -36,6 +40,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'categories', action: 'edit' });
+    if (!guard.ok) return guard.response;
+
     const { id } = await params;
     await connectDB();
     
@@ -65,6 +72,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'categories', action: 'delete' });
+    if (!guard.ok) return guard.response;
+
     const { id } = await params;
     await connectDB();
     

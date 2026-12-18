@@ -20,7 +20,6 @@ const DOC_TYPES = [
   { value: 'admission-brochure', label: 'Admission Brochure' },
   { value: 'hostel-brochure', label: 'Hostel Brochure' },
   { value: 'campus-brochure', label: 'Campus Brochure' },
-  { value: 'placement-statistics', label: 'Placement Brochure' },
   { value: 'eligibility-brochure', label: 'Eligibility Brochure' },
   { value: 'scholarship-brochure', label: 'Scholarship Brochure' },
   { value: 'prospectus', label: 'Prospectus' },
@@ -86,6 +85,8 @@ export default function BrochuresPage() {
       const fd = new FormData();
       fd.append('file', file);
       fd.append('folder', 'studyaxis/brochures');
+      fd.append('permission', 'brochures');
+      fd.append('collegeId', formData.collegeId);
       const res = await axios.post('/api/upload', fd, {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
       });

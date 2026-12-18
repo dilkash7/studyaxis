@@ -53,7 +53,7 @@ function HybridInput({ label, placeholder, value, onChange, suggestions }: Hybri
 
   return (
     <div ref={ref} className="relative">
-      <label className="block text-xs font-semibold text-gray-600 mb-1">{label}</label>
+      <label className="sa-form-label block mb-1">{label}</label>
       <input
         type="text"
         placeholder={placeholder}
@@ -61,7 +61,7 @@ function HybridInput({ label, placeholder, value, onChange, suggestions }: Hybri
         onChange={e => handleChange(e.target.value)}
         onFocus={handleFocus}
         autoComplete="off"
-        className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400"
+        className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-[#142B4D] bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-400"
       />
       {open && filtered.length > 0 && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-44 overflow-y-auto">
@@ -169,39 +169,39 @@ export default function InquiryForm({
 
       {/* Name */}
       <div>
-        <label className="block text-xs font-semibold text-gray-600 mb-1">Full Name *</label>
+        <label className="sa-form-label block mb-1">Full Name *</label>
         <input
           type="text"
           placeholder="Your full name"
           required
           value={form.name}
           onChange={e => setForm({ ...form, name: e.target.value })}
-          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400"
+          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-[#142B4D] bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-400"
         />
       </div>
 
       {/* Phone */}
       <div>
-        <label className="block text-xs font-semibold text-gray-600 mb-1">Phone Number *</label>
+        <label className="sa-form-label block mb-1">Phone Number *</label>
         <input
           type="tel"
           placeholder="+91 98765 43210"
           required
           value={form.phone}
           onChange={e => setForm({ ...form, phone: e.target.value })}
-          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400"
+          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-[#142B4D] bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-400"
         />
       </div>
 
       {/* Email */}
       <div>
-        <label className="block text-xs font-semibold text-gray-600 mb-1">Email</label>
+        <label className="sa-form-label block mb-1">Email</label>
         <input
           type="email"
           placeholder="email@example.com"
           value={form.email}
           onChange={e => setForm({ ...form, email: e.target.value })}
-          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400"
+          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-[#142B4D] bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-400"
         />
       </div>
 
@@ -234,9 +234,9 @@ export default function InquiryForm({
 
       {/* Stream */}
       <div>
-        <label className="block text-xs font-semibold text-gray-600 mb-1">Preferred Stream</label>
+        <label className="sa-form-label block mb-1">Preferred Stream</label>
         <select value={form.stream} onChange={e => setForm({ ...form, stream: e.target.value })}
-          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-[#142B4D] bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
           <option value="">Select stream...</option>
           {['Medical', 'Engineering', 'Management', 'Law', 'Arts & Science', 'Pharmacy', 'Nursing', 'Education', 'Abroad'].map(s => (
             <option key={s} value={s}>{s}</option>
@@ -246,9 +246,9 @@ export default function InquiryForm({
 
       {/* Budget */}
       <div>
-        <label className="block text-xs font-semibold text-gray-600 mb-1">Annual Budget</label>
+        <label className="sa-form-label block mb-1">Annual Budget</label>
         <select value={form.budget} onChange={e => setForm({ ...form, budget: e.target.value })}
-          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-base sm:text-sm text-[#142B4D] bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
           <option value="">Select budget range...</option>
           {['Under ₹1 Lakh', '₹1-3 Lakhs', '₹3-5 Lakhs', '₹5-10 Lakhs', '₹10-20 Lakhs', '₹20+ Lakhs'].map(b => (
             <option key={b} value={b}>{b}</option>

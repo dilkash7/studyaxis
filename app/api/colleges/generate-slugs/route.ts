@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import College from '@/models/College';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 /**
  * Generate slugs for all colleges that don't have one yet.
@@ -40,7 +40,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireAuth(req);
+  const user = requireAdminToken(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const data = await generateSlugs();

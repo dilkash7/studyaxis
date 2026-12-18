@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import AnalyticsEvent from '@/models/Analytics';
-import { requireAuth } from '@/lib/auth';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await requireAuth(req);
+    const user = requireAdminToken(req);
     if (!user || user.role !== 'superadmin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }

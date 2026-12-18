@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Admin from '@/models/Admin';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireAuth(req);
+    const user = requireAdminToken(req);
     if (!user || user.role !== 'superadmin') {
       return NextResponse.json({ error: 'Forbidden. Superadmin only.' }, { status: 403 });
     }

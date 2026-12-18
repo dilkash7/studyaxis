@@ -41,10 +41,13 @@ export default function CollegeCard({ college }: { college: any }) {
   };
 
   return (
-    <Link href={`/college/${college.slug || college._id}`}>
-      <div className="bg-white rounded-2xl overflow-hidden shadow hover:shadow-xl transition group cursor-pointer h-full flex flex-col">
+    <Link
+      href={`/college/${college.slug || college._id}`}
+      className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EBA51B] focus-visible:ring-offset-2"
+    >
+      <div className="bg-white rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-sm hover:shadow-lg hover:border-[#10284B]/20 transition group cursor-pointer h-full flex flex-col">
         {/* Image */}
-        <div className="h-48 bg-gradient-to-br from-green-400 to-green-700 relative overflow-hidden flex-shrink-0">
+        <div className="h-48 bg-gradient-to-br from-slate-100 to-slate-300 relative overflow-hidden flex-shrink-0">
           {college.image ? (
             <img
               src={college.image}
@@ -57,13 +60,13 @@ export default function CollegeCard({ college }: { college: any }) {
             <div className="w-full h-full flex items-center justify-center text-6xl">🏫</div>
           )}
           {college.featured && (
-            <span className="absolute top-3 left-3 bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-1 rounded-full">
+            <span className="absolute top-3 left-3 bg-[#EBA51B] text-[#10284B] text-xs font-bold px-2 py-1 rounded-full">
               ⭐ Featured
             </span>
           )}
           {/* Country badge */}
           <span className={`absolute top-3 right-3 text-xs font-bold px-2 py-1 rounded-full ${
-            college.type === 'india' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
+            college.type === 'india' ? 'bg-white/95 text-[#10284B]' : 'bg-[#10284B]/95 text-white'
           }`}>
             {college.type === 'india' ? '🇮🇳 India' : '🌍 Abroad'}
           </span>
@@ -82,19 +85,19 @@ export default function CollegeCard({ college }: { college: any }) {
         {/* Content */}
         <div className="p-4 flex flex-col flex-1">
           {/* College Name – NO truncation, always fully visible */}
-          <h3 className="font-bold text-gray-800 text-base leading-snug mb-2 group-hover:text-green-600 transition break-words">
+          <h3 className="font-bold text-[#10284B] text-base leading-snug mb-2 group-hover:text-[#916207] transition break-words">
             {college.name}
           </h3>
 
           {/* Location */}
-          <div className="flex items-center gap-1 text-gray-500 text-sm mb-2">
+          <div className="flex items-center gap-1 text-[#526174] text-sm mb-2">
             <MapPin size={13} className="shrink-0" />
             <span>{[college.city, college.state, college.country].filter(Boolean).join(', ') || 'India'}</span>
           </div>
 
           {/* Campus info if available */}
           {college.campusName && (
-            <div className="flex items-center gap-1 text-gray-400 text-xs mb-2">
+            <div className="flex items-center gap-1 text-[#526174] text-xs mb-2">
               <Building2 size={12} className="shrink-0" />
               <span>{college.campusName}</span>
             </div>
@@ -104,7 +107,7 @@ export default function CollegeCard({ college }: { college: any }) {
           {college.courses?.length > 0 && (
             <div className="flex flex-wrap gap-1 mb-3">
               {college.courses.slice(0, 4).map((c: string) => (
-                <span key={c} className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full border border-green-100 break-words">
+                <span key={c} className="text-xs bg-[#F5F7FA] text-[#334155] px-2 py-0.5 rounded-full border border-[#E2E8F0] break-words">
                   {c}
                 </span>
               ))}
@@ -116,7 +119,7 @@ export default function CollegeCard({ college }: { college: any }) {
 
           {/* Footer row */}
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-            <div className="flex items-center gap-1 text-green-600 font-semibold text-sm">
+            <div className="flex items-center gap-1 text-[#10284B] font-semibold text-sm">
               <IndianRupee size={13} />
               <span>{college.fees || 'Contact Us'}</span>
             </div>
@@ -125,8 +128,8 @@ export default function CollegeCard({ college }: { college: any }) {
               {college.courseType && (
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                   college.courseType === 'UG'
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-indigo-100 text-indigo-700'
+                    ? 'bg-[#10284B]/5 text-[#10284B]'
+                    : 'bg-[#EBA51B]/15 text-[#73500A]'
                 }`}>
                   {college.courseType}
                 </span>

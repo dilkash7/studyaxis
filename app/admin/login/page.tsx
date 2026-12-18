@@ -39,7 +39,10 @@ export default function AdminLogin() {
     setLoading(true);
     setError('');
     try {
-      const res = await axios.post('/api/auth', form, {
+      const res = await axios.post('/api/auth', {
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+      }, {
         headers: { 'Content-Type': 'application/json' },
         withCredentials: true,
       });
@@ -72,12 +75,30 @@ export default function AdminLogin() {
         </div>
         {error && <div className="bg-red-50 text-red-600 px-4 py-3 rounded-xl text-sm mb-4">{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-4">
-          <input type="email" placeholder="Email Address" required suppressHydrationWarning
-            value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400" />
-          <input type="password" placeholder="Password" required suppressHydrationWarning
-            value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400" />
+          <input
+            id="admin-email"
+            name="email"
+            autoComplete="username"
+            type="email"
+            placeholder="Email Address"
+            required
+            suppressHydrationWarning
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400"
+          />
+          <input
+            id="admin-password"
+            name="password"
+            autoComplete="current-password"
+            type="password"
+            placeholder="Password"
+            required
+            suppressHydrationWarning
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400"
+          />
           <button type="submit" disabled={loading}
             className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition disabled:opacity-60">
             {loading ? 'Logging in...' : 'Login to Dashboard'}

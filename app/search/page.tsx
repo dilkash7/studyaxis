@@ -84,8 +84,8 @@ function AdvancedSearchPage() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Find Your Perfect College</h1>
-          <p className="text-gray-500 max-w-xl mx-auto">Search {colleges.length}+ colleges by location, stream, rating, accreditation, and more</p>
+          <h1 className="sa-page-title mb-2">Find Your Perfect College</h1>
+          <p className="text-slate-600 max-w-xl mx-auto leading-relaxed">Search {colleges.length}+ colleges by location, stream, rating, accreditation, and more</p>
         </div>
 
         {/* Search Bar */}
@@ -112,29 +112,29 @@ function AdvancedSearchPage() {
                   {activeCount > 0 && <button onClick={clearFilters} className="text-xs text-red-500 hover:underline flex items-center gap-1"><X size={10} /> Clear</button>}
                 </div>
 
-                <div><label className="text-xs text-gray-500 font-bold mb-1 block">State</label>
+                <div><label className="text-[13px] text-slate-700 font-semibold mb-1 block">State</label>
                   <select value={filters.state} onChange={e => setFilters(f => ({ ...f, state: e.target.value }))} className={sel}>
                     <option value="">All States</option>{states.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
-                <div><label className="text-xs text-gray-500 font-bold mb-1 block">City</label>
+                <div><label className="text-[13px] text-slate-700 font-semibold mb-1 block">City</label>
                   <select value={filters.city} onChange={e => setFilters(f => ({ ...f, city: e.target.value }))} className={sel}>
                     <option value="">All Cities</option>{cities.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
-                <div><label className="text-xs text-gray-500 font-bold mb-1 block">Stream</label>
+                <div><label className="text-[13px] text-slate-700 font-semibold mb-1 block">Stream</label>
                   <select value={filters.stream} onChange={e => setFilters(f => ({ ...f, stream: e.target.value }))} className={sel}>
                     <option value="">All Streams</option>{streams.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
-                <div><label className="text-xs text-gray-500 font-bold mb-1 block">Type</label>
+                <div><label className="text-[13px] text-slate-700 font-semibold mb-1 block">Type</label>
                   <select value={filters.type} onChange={e => setFilters(f => ({ ...f, type: e.target.value }))} className={sel}>
                     <option value="">All</option>
                     <option value="india">🇮🇳 India</option>
                     <option value="abroad">🌍 Abroad</option>
                   </select>
                 </div>
-                <div><label className="text-xs text-gray-500 font-bold mb-1 block">Min Rating</label>
+                <div><label className="text-[13px] text-slate-700 font-semibold mb-1 block">Min Rating</label>
                   <select value={filters.rating} onChange={e => setFilters(f => ({ ...f, rating: e.target.value }))} className={sel}>
                     <option value="">Any</option>
                     <option value="3">3+ ⭐</option>
@@ -142,7 +142,7 @@ function AdvancedSearchPage() {
                     <option value="4.5">4.5+ ⭐</option>
                   </select>
                 </div>
-                <div><label className="text-xs text-gray-500 font-bold mb-1 block">Accreditation</label>
+                <div><label className="text-[13px] text-slate-700 font-semibold mb-1 block">Accreditation</label>
                   <select value={filters.accreditation} onChange={e => setFilters(f => ({ ...f, accreditation: e.target.value }))} className={sel}>
                     <option value="">Any</option>
                     <option value="NAAC">NAAC</option>
@@ -201,13 +201,13 @@ function AdvancedSearchPage() {
                             <h3 className="font-bold text-gray-800 group-hover:text-green-600 transition truncate">{c.name}</h3>
                             <div className="flex items-center gap-2 mt-1 flex-wrap">
                               {(c.city || c.state) && (
-                                <span className="flex items-center gap-1 text-xs text-gray-500"><MapPin size={10} /> {[c.city, c.state].filter(Boolean).join(', ')}</span>
+                                <span className="flex items-center gap-1 text-[13px] text-gray-600"><MapPin size={10} /> {[c.city, c.state].filter(Boolean).join(', ')}</span>
                               )}
                               {c.rating && (
                                 <span className="flex items-center gap-1 text-xs text-gray-600"><Star size={10} className="text-yellow-500" fill="currentColor" /> {c.rating}</span>
                               )}
                               {c.established && (
-                                <span className="flex items-center gap-1 text-xs text-gray-400"><Building2 size={10} /> {c.established}</span>
+                                <span className="flex items-center gap-1 text-[13px] text-gray-600"><Building2 size={10} /> {c.established}</span>
                               )}
                             </div>
                           </div>
@@ -234,7 +234,7 @@ function AdvancedSearchPage() {
                         </div>
 
                         {c.description && (
-                          <p className="text-xs text-gray-400 mt-2 line-clamp-2">{c.description.slice(0, 150)}{c.description.length > 150 ? '...' : ''}</p>
+                          <p className="text-sm text-slate-600 mt-2 line-clamp-2 leading-relaxed">{c.description.slice(0, 150)}{c.description.length > 150 ? '...' : ''}</p>
                         )}
                       </div>
                     </div>

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import Testimonial from '@/models/Testimonial';
 import mongoose from 'mongoose';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const user = requireAuth(req);
+  const user = requireAdminToken(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   await connectDB();
   const { id } = await params;
@@ -18,7 +18,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const user = requireAuth(req);
+  const user = requireAdminToken(req);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   await connectDB();
   const { id } = await params;

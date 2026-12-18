@@ -5,9 +5,24 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { Plus, Trash2, Pencil, Activity, Clock, Shield, User, LogOut } from 'lucide-react';
+import { ADMIN_PERMISSIONS, PERMISSION_LABELS, type AdminPermissionKey } from '@/lib/adminPermissions';
 
-const PERMISSIONS = ['dashboard', 'colleges', 'campuses', 'courses', 'fees', 'categories', 'media', 'brochures', 'leads', 'locations', 'chatbot', 'settings', 'studentRecords', 'admins'];
-const empty = { name: '', email: '', password: '', role: 'admin', permissions: ['dashboard', 'colleges', 'leads'] };
+const PERMISSION_GROUPS: Array<{ label: string; keys: AdminPermissionKey[] }> = [
+  { label: 'Overview', keys: ['dashboard', 'analytics', 'auditLogs', 'calendar'] },
+  { label: 'Admissions & CRM', keys: ['leads', 'enquiries', 'followUps', 'counselling', 'applications', 'counsellors', 'tasks', 'students', 'studentRecords'] },
+  { label: 'College Workspace', keys: ['colleges', 'campuses', 'courses', 'fees', 'feeTemplates', 'scholarships', 'locations', 'categories', 'brochures'] },
+  { label: 'Website & Content', keys: ['content', 'communications', 'notifications', 'media', 'chatbot'] },
+  { label: 'Finance & Operations', keys: ['payments', 'bulkImport', 'ocr', 'tickets', 'archive', 'failedOperations'] },
+  { label: 'Administration', keys: ['admins', 'roles', 'settings', 'systemHealth', 'automation'] },
+];
+const empty = {
+  name: '',
+  email: '',
+  password: '',
+  role: 'admin',
+  assignedCollegeId: '',
+  permissions: ['dashboard', 'colleges', 'leads'],
+};
 
 const ACTION_COLORS: Record<string, string> = {
   login: 'bg-green-100 text-green-700',
@@ -25,6 +40,7 @@ const ACTION_COLORS: Record<string, string> = {
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<any[]>([]);
+  const [colleges, setColleges] = useState<any[]>([]);
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState<any>(empty);
   const [editId, setEditId] = useState('');
@@ -54,7 +70,12 @@ export default function AdminsPage() {
     finally { setLogsLoading(false); }
   };
 
-  useEffect(() => { fetchAdmins(); }, []);
+  useEffect(() => {
+    fetchAdmins();
+    axios.get('/api/colleges', { headers })
+      .then((response) => setColleges(response.data || []))
+      .catch((error) => console.error('Error fetching colleges:', error));
+  }, []);
   useEffect(() => { if (showLogs) fetchLogs(); }, [showLogs, logFilter]);
 
   const togglePermission = (p: string) => {
@@ -66,6 +87,9 @@ export default function AdminsPage() {
 
   const handleSave = async () => {
     if (!form.name || !form.email) return alert('Name and email required');
+    if (form.role === 'college-admin' && !form.assignedCollegeId) {
+      return alert('Select the college assigned to this College Admin');
+    }
     try {
       if (editId) await axios.put(`/api/admins/${editId}`, form, { headers });
       else {
@@ -76,7 +100,11 @@ export default function AdminsPage() {
     } catch (err: any) { alert(err.response?.data?.error || 'Error saving admin'); }
   };
 
-  const handleEdit = (a: any) => { setForm({ ...a, password: '' }); setEditId(a._id); setModal(true); };
+  const handleEdit = (a: any) => {
+    setForm({ ...a, assignedCollegeId: a.assignedCollegeId || '', permissions: a.permissions || [], password: '' });
+    setEditId(a._id);
+    setModal(true);
+  };
   const handleDelete = async () => { await axios.delete(`/api/admins/${deleteId}`, { headers }); setDeleteId(''); fetchAdmins(); };
 
   return (
@@ -232,16 +260,41 @@ export default function AdminsPage() {
               className="w-full border border-gray-300 rounded-xl px-4 py-2 text-sm text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
               <option value="admin">Admin</option>
               <option value="superadmin">Super Admin</option>
+              <option value="college-admin">College Admin</option>
+              <option value="counsellor">Counsellor</option>
             </select>
           </div>
+          {form.role === 'college-admin' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Assigned College</label>
+              <select
+                value={form.assignedCollegeId || ''}
+                onChange={(e) => setForm({ ...form, assignedCollegeId: e.target.value })}
+                required
+                className="w-full border border-gray-300 rounded-xl px-4 py-2 text-sm text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-green-400"
+              >
+                <option value="">Select a college</option>
+                {colleges.map((college: any) => (
+                  <option key={college._id} value={college._id}>{college.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Permissions</label>
-            <div className="grid grid-cols-2 gap-2">
-              {PERMISSIONS.map(p => (
-                <label key={p} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer capitalize">
-                  <input type="checkbox" checked={form.permissions?.includes(p)} onChange={() => togglePermission(p)} className="w-4 h-4 accent-green-600" />
-                  {p}
-                </label>
+            <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+              {PERMISSION_GROUPS.map((group) => (
+                <div key={group.label}>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">{group.label}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {group.keys.map(p => (
+                      <label key={p} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                        <input type="checkbox" checked={form.permissions?.includes(p)} onChange={() => togglePermission(p)} className="w-4 h-4 accent-green-600" />
+                        {PERMISSION_LABELS[p]}
+                      </label>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </div>

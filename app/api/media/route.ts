@@ -1,8 +1,10 @@
 import { connectDB } from '@/lib/mongodb';
 import CollegeMedia from '@/models/CollegeMedia';
 import College from '@/models/College';
+import Campus from '@/models/Campus';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -34,8 +36,6 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    await connectDB();
-    
     const data = await req.json();
     
     if (!data.collegeId || !data.title || !data.mediaUrl || !data.mediaType) {
@@ -44,6 +44,19 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const authorization = await requireAdmin(req, {
+      collegeId: data.collegeId,
+      permission: 'media',
+    });
+    if (!authorization.authorized) {
+      return NextResponse.json(
+        { success: false, error: authorization.error },
+        { status: authorization.status }
+      );
+    }
+
+    await connectDB();
     
     const college = await College.findById(data.collegeId);
     if (!college) {
@@ -51,6 +64,22 @@ export async function POST(req: NextRequest) {
         { success: false, error: 'College not found' },
         { status: 404 }
       );
+    }
+
+    if (data.campusId) {
+      const campus = await Campus.findById(data.campusId).select('collegeId').lean();
+      if (!campus) {
+        return NextResponse.json(
+          { success: false, error: 'Campus not found' },
+          { status: 404 }
+        );
+      }
+      if (campus.collegeId?.toString() !== college._id.toString()) {
+        return NextResponse.json(
+          { success: false, error: 'Campus must belong to the selected college' },
+          { status: 400 }
+        );
+      }
     }
     
     // Strip empty optional ObjectId fields
@@ -69,7 +98,16 @@ export async function POST(req: NextRequest) {
       { new: true }
     );
 
-    await logAdminAction({ action: 'upload', module: 'media', description: `Uploaded media: ${data.title}`, targetId: media._id, targetName: data.title });
+    await logAdminAction({
+      adminId: authorization.user.id,
+      adminName: authorization.user.name,
+      adminEmail: authorization.user.email,
+      action: 'upload',
+      module: 'media',
+      description: `Uploaded media: ${data.title}`,
+      targetId: media._id,
+      targetName: data.title,
+    });
     
     return NextResponse.json({ success: true, data: media }, { status: 201 });
   } catch (error: any) {

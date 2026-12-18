@@ -6,15 +6,28 @@ const AdminLogSchema = new mongoose.Schema({
   adminEmail: { type: String },
   action: {
     type: String,
-    enum: ['login', 'logout', 'create', 'update', 'delete', 'upload', 'permission_change', 'export', 'other'],
+    enum: [
+      'login', 'logout', 'create', 'update', 'edit', 'delete', 'view',
+      'upload', 'permission_change', 'export', 'import', 'approve',
+      'publish', 'verify', 'refund', 'force_logout', 'auto_logout',
+      'phone', 'other',
+    ],
     required: true,
   },
   module: {
     type: String,
     enum: [
       'auth', 'colleges', 'campuses', 'courses', 'fees', 'categories',
-      'media', 'brochures', 'student-records', 'admins', 'leads',
-      'chatbot', 'settings', 'locations', 'services', 'other'
+      'media', 'brochures', 'student-records', 'students', 'admins',
+      'leads', 'inquiries', 'enquiries', 'follow-ups', 'counselling',
+      'applications', 'payments', 'tasks', 'notifications', 'chatbot',
+      'settings', 'locations', 'services', 'blog', 'notices', 'faq',
+      'reviews', 'testimonials', 'scholarships', 'bulk-import', 'ocr',
+      'tickets', 'analytics', 'dashboard', 'archive', 'system',
+      // Legacy public-site modules kept so historical entries remain valid.
+      'transport', 'timetable', 'seats', 'placements', 'hostels',
+      'gallery', 'faculty', 'events', 'departments', 'cutoffs',
+      'alumni', 'accreditations', 'ocr_publish', 'other',
     ],
   },
   description: { type: String },

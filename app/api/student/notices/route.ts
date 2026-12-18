@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
+import { requireStudent } from '@/lib/auth';
 import Notice from '@/models/Notice';
 import User from '@/models/User';
 
 export async function GET(req: NextRequest) {
   try {
-    const userPayload = await requireAuth(req);
+    const userPayload = await requireStudent(req);
     if (!userPayload || userPayload.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

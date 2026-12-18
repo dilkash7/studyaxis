@@ -2,7 +2,7 @@ import { connectDB } from '@/lib/mongodb';
 import Campus from '@/models/Campus';
 import College from '@/models/College';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { requireAdmin } from '@/lib/adminAuth';
 import { logAdminAction } from '@/lib/adminLog';
 import { sanitizeObjectIds } from '@/lib/objectId';
 
@@ -40,9 +40,46 @@ export async function PUT(
   try {
     const { id } = await params;
     await connectDB();
-    
     const data = await req.json();
     const cleanData = sanitizeObjectIds(data, ['collegeId']);
+
+    const existingCampus = await Campus.findById(id).select('collegeId').lean();
+    if (!existingCampus) {
+      return NextResponse.json(
+        { success: false, error: 'Campus not found' },
+        { status: 404 }
+      );
+    }
+
+    const authorization = await requireAdmin(req, {
+      collegeId: existingCampus.collegeId?.toString(),
+      permission: 'campuses',
+    });
+    if (!authorization.authorized) {
+      return NextResponse.json(
+        { success: false, error: authorization.error },
+        { status: authorization.status }
+      );
+    }
+    const user = authorization.user;
+
+    if (
+      authorization.user.role === 'college-admin' &&
+      cleanData.collegeId &&
+      cleanData.collegeId.toString() !== existingCampus.collegeId?.toString()
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Campus cannot be reassigned to another college' },
+        { status: 403 }
+      );
+    }
+
+    if (cleanData.isPrimary && cleanData.collegeId) {
+      await Campus.updateMany(
+        { collegeId: cleanData.collegeId, _id: { $ne: id } },
+        { $set: { isPrimary: false } }
+      );
+    }
     const campus = await Campus.findByIdAndUpdate(id, cleanData, { new: true })
       .populate('collegeId', 'name');
     
@@ -53,7 +90,7 @@ export async function PUT(
       );
     }
     
-    await logAdminAction({ action: 'update', module: 'campuses', description: `Updated campus: ${campus.name}`, targetId: id, targetName: campus.name });
+    await logAdminAction({ adminId: user.id, adminName: user.name, action: 'update', module: 'campuses', description: `Updated campus: ${campus.name}`, targetId: id, targetName: campus.name });
     return NextResponse.json({ success: true, data: campus });
   } catch (error: any) {
     return NextResponse.json(
@@ -70,9 +107,29 @@ export async function DELETE(
   try {
     const { id } = await params;
     await connectDB();
-    
+
+    const existingCampus = await Campus.findById(id).select('collegeId').lean();
+    if (!existingCampus) {
+      return NextResponse.json(
+        { success: false, error: 'Campus not found' },
+        { status: 404 }
+      );
+    }
+
+    const authorization = await requireAdmin(req, {
+      collegeId: existingCampus.collegeId?.toString(),
+      permission: 'campuses',
+    });
+    if (!authorization.authorized) {
+      return NextResponse.json(
+        { success: false, error: authorization.error },
+        { status: authorization.status }
+      );
+    }
+    const user = authorization.user;
+
     const campus = await Campus.findByIdAndDelete(id);
-    
+
     if (!campus) {
       return NextResponse.json(
         { success: false, error: 'Campus not found' },
@@ -87,7 +144,7 @@ export async function DELETE(
       { new: true }
     );
     
-    await logAdminAction({ action: 'delete', module: 'campuses', description: `Deleted campus: ${campus.name}`, targetId: id, targetName: campus.name });
+    await logAdminAction({ adminId: user.id, adminName: user.name, action: 'delete', module: 'campuses', description: `Deleted campus: ${campus.name}`, targetId: id, targetName: campus.name });
     return NextResponse.json({ success: true, message: 'Campus deleted' });
   } catch (error: any) {
     return NextResponse.json(

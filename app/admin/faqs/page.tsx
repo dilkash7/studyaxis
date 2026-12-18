@@ -4,7 +4,7 @@ import axios from 'axios';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { Plus, Edit2, Trash2, X, ChevronDown, ChevronRight } from 'lucide-react';
 
-const CATEGORIES = ['General', 'Admission', 'Fees', 'Hostel', 'Placement', 'Exam', 'Scholarship', 'Abroad', 'Transport', 'Other'];
+const CATEGORIES = ['General', 'Admission', 'Fees', 'Hostel', 'Exam', 'Scholarship', 'Abroad', 'Transport', 'Other'];
 
 export default function FAQPage() {
   const [faqs, setFaqs] = useState<any[]>([]);

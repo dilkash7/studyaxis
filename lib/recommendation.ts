@@ -20,6 +20,16 @@ interface ScoredCollege {
   reasons: string[];
 }
 
+function parseFeeAmount(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const raw = String(value ?? '').trim().toLowerCase().replace(/,/g, '');
+  const numeric = Number(raw.replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+  if (raw.includes('crore') || /\bcr\b/.test(raw)) return numeric * 10_000_000;
+  if (raw.includes('lakh') || raw.includes('lac') || /\bl\b/.test(raw)) return numeric * 100_000;
+  return numeric;
+}
+
 /**
  * Score a college against student preferences (0-100)
  */
@@ -60,7 +70,7 @@ function scoreCollege(college: any, pref: StudentPreference, courses: any[], fee
     const collegeFees = fees.filter(f => String(f.collegeId) === String(college._id));
     // totalFee is stored as a string like "50000" or "1.5L"
     const minFee = collegeFees.length > 0 
-      ? Math.min(...collegeFees.map(f => parseInt((f.totalFee || '0').replace(/[^0-9]/g, ''), 10) || Infinity))
+      ? Math.min(...collegeFees.map(f => parseFeeAmount(f.totalFee)).filter(Boolean))
       : Infinity;
       
     if (minFee !== Infinity) {
@@ -71,16 +81,16 @@ function scoreCollege(college: any, pref: StudentPreference, courses: any[], fee
   }
 
   // Abroad preference
-  if (pref.preferAbroad && college.type === 'Abroad') {
+  if (pref.preferAbroad && String(college.type || '').toLowerCase() === 'abroad') {
     score += 10; reasons.push('International university');
-  } else if (!pref.preferAbroad && college.type !== 'Abroad') {
+  } else if (!pref.preferAbroad && String(college.type || '').toLowerCase() !== 'abroad') {
     score += 5;
   }
 
   // Quality signals
-  if (college.isNAAC) { score += 5; reasons.push('NAAC accredited'); }
+  if (college.isNAAC || /naac/i.test(String(college.accreditation || ''))) { score += 5; reasons.push('NAAC accredited'); }
   if (college.rating >= 4) { score += 5; reasons.push(`Rating: ${college.rating}/5`); }
-  if (college.isFeatured) { score += 3; }
+  if (college.isFeatured || college.featured) { score += 3; }
 
   return { college, score: Math.min(100, Math.max(0, score)), reasons };
 }

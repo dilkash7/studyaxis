@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/mongodb';
 import College from '@/models/College';
 import Course from '@/models/Course';
 import Campus from '@/models/Campus';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 // Normalize text for comparison
 function normalize(text: string): string {
@@ -29,6 +30,8 @@ function similarity(a: string, b: string): number {
 
 export async function POST(req: NextRequest) {
   try {
+    const guard = await requireAdminApi(req);
+    if (!guard.ok) return guard.response;
     await connectDB();
     const { type, name, collegeId } = await req.json();
     if (!name) return NextResponse.json({ error: 'name required' }, { status: 400 });

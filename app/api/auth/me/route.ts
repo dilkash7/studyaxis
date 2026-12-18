@@ -41,7 +41,9 @@ export async function GET(req: NextRequest) {
       name: admin.name,
       email: admin.email,
       role: admin.role,
-      detailedPermissions: admin.detailedPermissions
+      permissions: admin.permissions,
+      detailedPermissions: admin.detailedPermissions,
+      assignedCollegeId: admin.assignedCollegeId?.toString(),
     });
   } catch (err) {
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

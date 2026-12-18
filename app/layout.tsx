@@ -1,8 +1,16 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import LiveChat from '@/components/frontend/LiveChat';
-import CounsellingBot from '@/components/frontend/CounsellingBot';
+import UnifiedAIAssistant from '@/components/frontend/UnifiedAIAssistant';
+import FloatingWhatsApp from '@/components/frontend/FloatingWhatsApp';
 import AnalyticsProvider from '@/components/frontend/AnalyticsProvider';
+
+const fontSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -57,11 +65,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
+      <body suppressHydrationWarning className={fontSans.className}>
         <AnalyticsProvider>
           {children}
-          <CounsellingBot />
-          <LiveChat />
+          {/* Unified Floating StudyAxis AI Assistant (Counsellor + Chatbot in One Launcher) */}
+          <UnifiedAIAssistant />
+          {/* Floating WhatsApp Action Button */}
+          <FloatingWhatsApp />
         </AnalyticsProvider>
       </body>
     </html>
