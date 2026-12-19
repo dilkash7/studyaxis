@@ -10,9 +10,9 @@ export async function POST(req: NextRequest) {
   const preferences = await req.json();
 
   const [colleges, courses, fees] = await Promise.all([
-    College.find({ isActive: { $ne: false } }).lean(),
-    Course.find().lean(),
-    Fees.find().lean(),
+    College.find({ active: { $ne: false } }).lean(),
+    Course.find({ active: { $ne: false } }).lean(),
+    Fees.find({ active: { $ne: false } }).lean(),
   ]);
 
   const results = getRecommendations(colleges, courses, fees, preferences, 10);

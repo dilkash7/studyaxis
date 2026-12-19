@@ -74,6 +74,8 @@ export default function MediaPage() {
     try {
       const fd = new FormData();
       fd.append('file', file);
+      fd.append('permission', 'media');
+      fd.append('collegeId', formData.collegeId);
       const res = await axios.post('/api/upload', fd, {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
       });

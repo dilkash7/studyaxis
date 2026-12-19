@@ -1,48 +1,81 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
+import Student from '@/models/Student';
 import User from '@/models/User';
-import { requireAuth } from '@/lib/auth';
+import { requireStudentAuth } from '@/lib/studentAuth';
 
-export async function PUT(req: NextRequest) {
+export async function GET(req: NextRequest) {
   try {
-    const userPayload = await requireAuth(req);
-    if (!userPayload || userPayload.role !== 'student') {
+    const auth = await requireStudentAuth(req);
+    if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await connectDB();
+    const { student } = auth;
+    return NextResponse.json({ success: true, student });
+  } catch (err: any) {
+    console.error('Profile GET Error:', err);
+    return NextResponse.json({ error: 'Failed to load profile.' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const auth = await requireStudentAuth(req);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { student, user } = auth;
     const body = await req.json();
 
-    // Prevent users from changing their password or critical security fields through this route
-    const safeUpdates: any = {
-      name: body.name,
-      phone: body.phone,
-      dateOfBirth: body.dateOfBirth,
-      gender: body.gender,
-      address: body.address,
-      city: body.city,
-      state: body.state,
-      pincode: body.pincode,
-      highestQualification: body.highestQualification,
-      percentage: body.percentage,
-      passingYear: body.passingYear
-    };
+    const { fullName, personalProfile, address, academicProfile, preferences } = body;
 
-    // Remove undefined fields
-    Object.keys(safeUpdates).forEach(key => {
-      if (safeUpdates[key] === undefined) delete safeUpdates[key];
+    await connectDB();
+
+    if (fullName) {
+      student.fullName = fullName.trim();
+      user.name = fullName.trim();
+      await user.save();
+    }
+
+    if (personalProfile) {
+      student.personalProfile = {
+        ...student.personalProfile?.toObject(),
+        ...personalProfile,
+      };
+    }
+
+    if (address) {
+      student.address = {
+        ...student.address?.toObject(),
+        ...address,
+      };
+    }
+
+    if (academicProfile) {
+      student.academicProfile = {
+        ...student.academicProfile?.toObject(),
+        ...academicProfile,
+      };
+    }
+
+    if (preferences) {
+      student.preferences = {
+        ...student.preferences?.toObject(),
+        ...preferences,
+      };
+    }
+
+    await student.save();
+
+    return NextResponse.json({
+      success: true,
+      message: 'Profile updated successfully!',
+      student,
     });
-
-    const updatedUser = await User.findByIdAndUpdate(
-      userPayload.id,
-      { $set: safeUpdates },
-      { new: true }
-    ).select('-password');
-
-    return NextResponse.json({ success: true, user: updatedUser });
-
   } catch (err: any) {
-    console.error('Student Profile Update Error:', err);
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    console.error('Profile PUT Error:', err);
+    return NextResponse.json({ error: 'Failed to update profile.' }, { status: 500 });
   }
 }

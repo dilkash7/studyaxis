@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Navbar from '@/components/frontend/Navbar';
 import Footer from '@/components/frontend/Footer';
 import { HelpCircle, Search, ChevronDown, ChevronUp } from 'lucide-react';
+import { useHomepageSettings } from '@/components/frontend/useHomepageSettings';
 
 const CAT_COLORS: Record<string, string> = {
   General: 'bg-gray-100 text-gray-700', Admission: 'bg-green-100 text-green-700',
@@ -18,6 +19,7 @@ export default function FAQsPage() {
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const { whatsapp } = useHomepageSettings();
 
   useEffect(() => {
     fetch('/api/faqs').then(r => r.json()).then(data => {
@@ -49,8 +51,8 @@ export default function FAQsPage() {
       <div className="max-w-4xl mx-auto px-4 py-10">
         <div className="text-center mb-8">
           <span className="inline-block bg-blue-100 text-blue-700 text-sm px-4 py-1 rounded-full font-medium mb-3">Help Center</span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Frequently Asked Questions</h1>
-          <p className="text-gray-500 max-w-xl mx-auto">Find answers about admissions, fees, scholarships, placements, and more</p>
+          <h1 className="sa-page-title mb-2">Frequently Asked Questions</h1>
+          <p className="text-slate-600 max-w-xl mx-auto leading-relaxed">Find answers about admissions, fees, scholarships, placements, and more</p>
         </div>
 
         {/* Search */}
@@ -96,7 +98,7 @@ export default function FAQsPage() {
                         </button>
                         {isOpen && (
                           <div className="px-5 pb-4 border-t border-gray-50">
-                            <p className="text-sm text-gray-600 leading-relaxed pt-3 whitespace-pre-line">{f.answer}</p>
+                            <p className="text-[15px] text-slate-700 leading-relaxed pt-3 whitespace-pre-line">{f.answer}</p>
                             {f.collegeName && <p className="text-xs text-gray-400 mt-2">🏫 {f.collegeName}</p>}
                           </div>
                         )}
@@ -110,7 +112,7 @@ export default function FAQsPage() {
         ) : (
           <div className="text-center py-16 bg-white rounded-2xl border border-gray-100">
             <HelpCircle size={48} className="mx-auto text-gray-200 mb-3" />
-            <p className="text-gray-400">No FAQs match your search</p>
+            <p className="text-gray-600">No FAQs match your search</p>
           </div>
         )}
 
@@ -119,7 +121,7 @@ export default function FAQsPage() {
           <h3 className="text-xl font-bold text-gray-800 mb-2">Still have questions?</h3>
           <p className="text-gray-500 text-sm mb-4">Our counsellors are here to help you with everything</p>
           <div className="flex gap-3 justify-center flex-wrap">
-            <a href="https://wa.me/919876543210" target="_blank"
+            <a href={`https://wa.me/${whatsapp}`} target="_blank"
               className="bg-green-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-green-700 transition">
               💬 Chat on WhatsApp
             </a>

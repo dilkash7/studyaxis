@@ -3,6 +3,7 @@ import CollegeBrochure from '@/models/CollegeBrochure';
 import College from '@/models/College';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(
   req: NextRequest,
@@ -43,6 +44,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'brochures', action: 'edit' });
+    if (!guard.ok) return guard.response;
+
     const { id } = await params;
     await connectDB();
     
@@ -73,6 +77,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'brochures', action: 'delete' });
+    if (!guard.ok) return guard.response;
+
     const { id } = await params;
     await connectDB();
     

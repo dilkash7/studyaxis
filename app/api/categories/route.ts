@@ -3,9 +3,13 @@ import AdmissionCategory from '@/models/AdmissionCategory';
 import College from '@/models/College';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'categories', action: 'view' });
+    if (!guard.ok) return guard.response;
+
     await connectDB();
     
     const collegeId = req.nextUrl.searchParams.get('collegeId');
@@ -30,6 +34,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'categories', action: 'create' });
+    if (!guard.ok) return guard.response;
+
     await connectDB();
     
     const data = await req.json();

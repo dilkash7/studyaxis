@@ -299,6 +299,25 @@ export function detectEligibility(courseType: string, category: string): string 
 }
 
 // ── Slug + SEO Generator ──
+export function generateCourseSlug(name: string, degreeType?: string): string {
+  let cleanName = (name || '').trim();
+  if (degreeType) {
+    const normDegree = degreeType.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normName = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normDegree && !normName.startsWith(normDegree)) {
+      cleanName = `${degreeType} ${cleanName}`;
+    }
+  }
+  return cleanName
+    .toLowerCase()
+    .replace(/['']/g, '')
+    .replace(/[&]/g, 'and')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export function generateSlug(name: string): string {
   return name
     .toLowerCase()

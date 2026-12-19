@@ -5,14 +5,14 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import { Plus, Trash2, Save } from 'lucide-react';
 
 const DEFAULT = {
-  badge: "🎓 India's Trusted Education Consultancy",
+  badge: 'ADMISSIONS OPEN 2026 – 27',
   showBadge: true,
-  heroTitle: 'Find the Right College\nfor Your Future',
-  heroSubtitle: 'Expert guidance for MBBS, Engineering & Abroad admissions.',
-  btn1Text: '🇮🇳 Study in India',
+  heroTitle: 'Your Future.\nOur Guidance.',
+  heroSubtitle: 'Explore colleges, discover undergraduate courses and find the right admission opportunities in India and abroad.',
+  btn1Text: 'Explore Colleges',
   btn1Link: '/india',
-  btn2Text: '🌍 Study Abroad',
-  btn2Link: '/abroad',
+  btn2Text: 'Get Free Counselling',
+  btn2Link: 'https://wa.me/919148528115?text=Hi%20StudyAxis%2C%20I%20would%20like%20to%20get%20free%20counselling%20for%20admission%20guidance.',
   heroImage: '',
   logoUrl: '',
   stats: [
@@ -147,23 +147,6 @@ export default function HomepagePage() {
                   className={inputClass} />
               </div>
 
-              <div>
-                <label className={labelClass}>Hero Image URL</label>
-                <input placeholder="https://..." value={form.heroImage || ''}
-                  onChange={e => setForm({ ...form, heroImage: e.target.value })}
-                  className={`${inputClass} mb-2`} />
-                <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 cursor-pointer bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl text-sm text-gray-700 transition">
-                    📁 Upload Image
-                    <input type="file" accept="image/*" className="hidden"
-                      onChange={e => handleUpload(e, 'heroImage')} />
-                  </label>
-                  {uploading === 'heroImage' && <span className="text-xs text-green-600">Uploading...</span>}
-                </div>
-                {form.heroImage && (
-                  <img src={form.heroImage} className="mt-3 h-32 rounded-xl object-cover border" alt="Hero preview" />
-                )}
-              </div>
 
               <div>
                 <label className={labelClass}>Logo URL</label>

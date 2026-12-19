@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import Navbar from '@/components/frontend/Navbar';
@@ -8,6 +8,20 @@ import Loader from '@/components/ui/Loader';
 import { CheckCircle, AlertTriangle } from 'lucide-react';
 
 export default function FormalApplicationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center p-4">
+          <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full" />
+        </div>
+      }
+    >
+      <FormalApplicationContent />
+    </Suspense>
+  );
+}
+
+function FormalApplicationContent() {
   const { collegeId } = useParams();
   const searchParams = useSearchParams();
   const prefilledCourse = searchParams.get('course') || '';

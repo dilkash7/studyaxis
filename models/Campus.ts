@@ -17,6 +17,9 @@ const CampusSchema = new mongoose.Schema({
   description: { type: String },
   established: { type: String },
   infrastructure: { type: String },
+  images: [{ type: String }],
+  isPrimary: { type: Boolean, default: false },
+  displayOrder: { type: Number, default: 0 },
   active: { type: Boolean, default: true },
 }, { timestamps: true });
 

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
+import { requireStudent } from '@/lib/auth';
 import Ticket from '@/models/Ticket';
 import User from '@/models/User';
 
 export async function GET(req: NextRequest) {
   try {
-    const userPayload = await requireAuth(req);
+    const userPayload = await requireStudent(req);
     if (!userPayload || userPayload.role !== 'student') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const userPayload = await requireAuth(req);
+    const userPayload = await requireStudent(req);
     if (!userPayload || userPayload.role !== 'student') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();

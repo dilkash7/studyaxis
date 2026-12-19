@@ -65,6 +65,18 @@ const LOCATION_OPTIONS = [
   'Abroad',
 ];
 
+const SPECIALIZATION_ALIASES: Record<string, string[]> = {
+  'AI & ML': ['AI & ML', 'AI/ML', 'Artificial Intelligence', 'Machine Learning'],
+  'Computer Science': ['Computer Science', 'CSE', 'Computer Applications'],
+  'Data Science': ['Data Science', 'Data Analytics'],
+  'Cyber Security': ['Cyber Security', 'Cybersecurity', 'Information Security', 'Ethical Hacking'],
+};
+
+function specializationPattern(value: string): RegExp {
+  const aliases = SPECIALIZATION_ALIASES[value] || [value];
+  return new RegExp(aliases.map(alias => alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+}
+
 /**
  * Step-based chatbot flow:
  * 0 → Select Stream (Engineering, Medical, etc.)
@@ -173,7 +185,10 @@ export async function POST(req: NextRequest) {
       if (streamName) courseQuery.mainCategory = streamName;
       if (degree) courseQuery.degreeType = degree;
       if (specialization && specialization !== 'Any / Not sure') {
-        courseQuery.specialization = { $regex: specialization, $options: 'i' };
+        courseQuery.$or = [
+          { specialization: { $regex: specializationPattern(specialization) } },
+          { name: { $regex: specializationPattern(specialization) } },
+        ];
       }
 
       // Also try matching by name for backward compatibility
@@ -182,11 +197,13 @@ export async function POST(req: NextRequest) {
         .filter(s => s !== 'Any / Not sure')
         .join('|');
 
-      let courses = await Course.find(courseQuery).limit(30).lean();
+      courseQuery.active = { $ne: false };
+      let courses = await Course.find(courseQuery).limit(60).lean();
 
       // Fallback: search by name if structured query returns nothing
       if (courses.length === 0 && nameRegex) {
         courses = await Course.find({
+          active: { $ne: false },
           name: { $regex: nameRegex, $options: 'i' },
         }).limit(30).lean();
       }
@@ -195,28 +212,34 @@ export async function POST(req: NextRequest) {
       const uniqueCollegeIds = [...new Set(courseCollegeIds)];
 
       // Build college filter
-      const collegeFilter: any = { _id: { $in: uniqueCollegeIds } };
+      const collegeFilter: any = { _id: { $in: uniqueCollegeIds }, active: { $ne: false } };
       if (location === 'Abroad') collegeFilter.type = 'abroad';
       else if (location !== 'Any state in India') {
         // Try to match state/city
         collegeFilter.$or = [
           { state: { $regex: location, $options: 'i' } },
           { city: { $regex: location, $options: 'i' } },
-          { type: 'india' },
         ];
       }
 
       const colleges = await College.find(collegeFilter).limit(20).lean();
-      const matchedCollegeIds = new Set(colleges.map((c: any) => c._id.toString()));
+      const coursesByCollege = new Map<string, any[]>();
+      for (const candidate of courses) {
+        const key = candidate.collegeId?.toString();
+        if (!key) continue;
+        const list = coursesByCollege.get(key) || [];
+        list.push(candidate);
+        coursesByCollege.set(key, list);
+      }
 
       // Get fees for matched colleges
-      const results = await Promise.all(
+      const results = (await Promise.all(
         colleges.slice(0, 6).map(async (col: any) => {
-          const course = courses.find(
-            (c: any) => c.collegeId?.toString() === col._id.toString()
-          );
+          const matchingCourses = coursesByCollege.get(col._id.toString()) || [];
+          const course = matchingCourses[0];
+          if (!course) return null;
           const fees = course
-            ? await Fees.findOne({ courseId: (course as any)._id }).lean() as any
+            ? await Fees.findOne({ courseId: (course as any)._id, active: { $ne: false } }).lean() as any
             : null;
           return {
             _id: col._id,
@@ -232,7 +255,7 @@ export async function POST(req: NextRequest) {
             scholarshipAvailable: fees?.scholarshipAvailable || false,
           };
         })
-      );
+      )).filter(Boolean);
 
       if (results.length === 0) {
         return NextResponse.json({

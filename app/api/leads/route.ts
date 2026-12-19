@@ -1,21 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Lead from '@/models/Lead';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'leads', action: 'view' });
+    if (!guard.ok) return guard.response;
+
     await connectDB();
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
+    const source = searchParams.get('source');
+    const priority = searchParams.get('priority');
+    const assignedTo = searchParams.get('assignedTo');
     const search = searchParams.get('search');
 
     const filter: any = {};
     if (status) filter.status = status;
-    if (search) filter.$or = [
-      { name: { $regex: search, $options: 'i' } },
-      { phone: { $regex: search, $options: 'i' } },
-      { email: { $regex: search, $options: 'i' } },
-    ];
+    if (source) filter.source = source;
+    if (priority) filter.priority = priority;
+    const isCounsellor = guard.admin.role === 'counsellor';
+    if (assignedTo === 'unassigned' && !isCounsellor) filter.$or = [{ assignedTo: { $exists: false } }, { assignedTo: null }];
+    else if (assignedTo && !isCounsellor) filter.assignedTo = assignedTo;
+    if (isCounsellor) filter.assignedTo = guard.admin.id;
+    if (search) {
+      const searchOr = [
+        { name: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+      ];
+      filter.$and = filter.$or ? [{ $or: filter.$or }, { $or: searchOr }] : [{ $or: searchOr }];
+      delete filter.$or;
+    }
 
     const leads = await Lead.find(filter).sort({ createdAt: -1 }).lean();
     return NextResponse.json(leads);

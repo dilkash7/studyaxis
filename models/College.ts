@@ -31,6 +31,20 @@ const CollegeSchema = new mongoose.Schema({
   locationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Location' },
   fees: { type: String },
   image: { type: String },
+  originalImage: { type: String },
+  logo: { type: String },
+  originalLogo: { type: String },
+  logoConfig: {
+    border: { type: Boolean, default: false },
+    background: { type: String, enum: ['transparent', 'white', 'none'], default: 'transparent' },
+    padding: { type: Number, default: 0 },
+    objectPosition: { type: String, default: '50% 50%' },
+    scale: { type: Number, default: 1 },
+  },
+  imageConfig: {
+    objectPosition: { type: String, default: '50% 50%' },
+    scale: { type: Number, default: 1 },
+  },
   banner: { type: String },
   description: { type: String },
   courses: [String], // Backward compatibility
@@ -46,11 +60,27 @@ const CollegeSchema = new mongoose.Schema({
   accreditation: { type: String },
   rating: { type: Number, default: 4 },
   featured: { type: Boolean, default: false },
+  featuredOrder: { type: Number, default: 0 },
+  isHighlighted: { type: Boolean, default: false },
+  showLogo: { type: Boolean, default: true },
+  showLocation: { type: Boolean, default: true },
+  featuredDisplayName: { type: String },
+  featuredShortName: { type: String },
+  featuredSubtitle: { type: String },
+  featuredCardImage: { type: String },
+  originalFeaturedCardImage: { type: String },
+  featuredCardImageConfig: {
+    objectPosition: { type: String, default: '50% 50%' },
+    scale: { type: Number, default: 1 },
+  },
+  featuredLogo: { type: String },
+  featuredCourses: [{ type: String }],
   brochureUrl: { type: String },
   prospectusUrl: { type: String },
   
   // Trust badges
   verified: { type: Boolean, default: false },
+  showVerifiedBadge: { type: Boolean, default: true },
   lastVerifiedAt: { type: Date },
   
   // SEO fields
@@ -70,7 +100,7 @@ const CollegeSchema = new mongoose.Schema({
 // Auto-generate slug on save
 CollegeSchema.pre('save', async function () {
   if (!this.slug && this.name) {
-    let baseSlug = generateSlug(this.name, this.city ?? undefined);
+    const baseSlug = generateSlug(this.name, this.city ?? undefined);
     let slug = baseSlug;
     let counter = 1;
     
@@ -88,7 +118,7 @@ CollegeSchema.index({ slug: 1 });
 
 // ── Performance Optimization: Database Indexes ──
 CollegeSchema.index({ name: 'text', city: 'text', state: 'text' });
-CollegeSchema.index({ featured: -1, createdAt: -1 });
+CollegeSchema.index({ featured: -1, featuredOrder: 1, createdAt: -1 });
 CollegeSchema.index({ type: 1, city: 1, country: 1 });
 CollegeSchema.index({ active: 1 });
 

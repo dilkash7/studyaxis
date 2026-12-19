@@ -4,35 +4,14 @@ import Campus from '@/models/Campus';
 import College from '@/models/College';
 import Course from '@/models/Course';
 import AdmissionCategory from '@/models/AdmissionCategory';
-import { verifyToken, getTokenFromRequest } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
-
-/** Returns the verified token payload if the caller is allowed to manage student records */
-function checkStudentRecordAccess(req: NextRequest) {
-  const token = getTokenFromRequest(req);
-  if (!token) return null;
-  const payload = verifyToken(token);
-  if (!payload) return null;
-  // Allow superadmin or any admin with explicit studentRecords permission
-  if (
-    payload.role === 'superadmin' ||
-    payload.detailedPermissions?.studentRecords === true
-  ) {
-    return payload;
-  }
-  return null;
-}
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
-    const payload = checkStudentRecordAccess(req);
-    if (!payload) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized. Superadmin access required.' },
-        { status: 403 }
-      );
-    }
+    const guard = await requireAdminApi(req, { permission: 'studentRecords', action: 'view' });
+    if (!guard.ok) return guard.response;
 
     await connectDB();
 
@@ -87,13 +66,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const payload = checkStudentRecordAccess(req);
-    if (!payload) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized. Superadmin access required.' },
-        { status: 403 }
-      );
-    }
+    const guard = await requireAdminApi(req, { permission: 'studentRecords', action: 'create' });
+    if (!guard.ok) return guard.response;
+    const payload = guard.admin;
 
     await connectDB();
 

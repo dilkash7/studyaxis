@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Application from '@/models/Application';
 import Payment from '@/models/Payment';
-import { requireAuth } from '@/lib/auth';
+import { requireStudent } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const userPayload = await requireAuth(req);
+    const userPayload = await requireStudent(req);
     if (!userPayload || userPayload.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

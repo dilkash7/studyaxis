@@ -1,218 +1,473 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Menu, X, Phone, Search, Heart, ChevronDown, User } from 'lucide-react';
+import Image from 'next/image';
+import { Menu, X, Search, ChevronDown, User, ArrowRight, Phone } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import axios from 'axios';
 
-const NAV_LINKS = [
-  { href: '/college-finder', label: 'Find College' },
-  { href: '/search', label: 'Search' },
-  { href: '/apply', label: 'Apply' },
+interface DropdownItem {
+  href: string;
+  label: string;
+  desc?: string;
+}
+
+interface HomepageSettings {
+  siteName?: string;
+  logoUrl?: string;
+  phone?: string;
+  whatsapp?: string;
+}
+
+const INDIA_DROPDOWN: DropdownItem[] = [
+  { href: '/india', label: 'All Colleges in India', desc: 'Explore top institutes across the country' },
+  { href: '/india/colleges?city=mangalore', label: 'Colleges in Mangalore', desc: 'Premier coastal medical & engineering hubs' },
+  { href: '/india/colleges?city=bangalore', label: 'Colleges in Bangalore', desc: 'Silicon Valley tech & management colleges' },
+  { href: '/india/colleges?city=chennai', label: 'Colleges in Chennai', desc: 'Reputed universities & professional institutes' },
+  { href: '/india/colleges?course=medical', label: 'Medical Colleges (MBBS)', desc: 'NEET qualified admissions' },
+  { href: '/india/colleges?course=engineering', label: 'Engineering Colleges', desc: 'B.Tech, B.E. & specialised branches' },
 ];
 
-const EXPLORE_LINKS = [
-  { href: '/india', label: '🇮🇳 Study in India', desc: 'Top colleges across India' },
-  { href: '/abroad', label: '🌍 Study Abroad', desc: 'MBBS, Engineering & more' },
-  { href: '/scholarships', label: '🎓 Scholarships', desc: 'Merit, govt & private aid' },
-  { href: '/visa-guidance', label: '✈️ Visa Guidance', desc: 'Step-by-step visa help' },
-  { href: '/career-guidance', label: '💼 Career Guidance', desc: 'Expert career counselling' },
-  { href: '/blog', label: '📰 Blog & News', desc: 'Latest education updates' },
-  { href: '/faqs', label: '❓ FAQs', desc: 'Common questions answered' },
-  { href: '/testimonials', label: '💬 Testimonials', desc: 'Student success stories' },
-  { href: '/compare', label: '⚖️ Compare Colleges', desc: 'Side-by-side comparison' },
+const ABROAD_DROPDOWN: DropdownItem[] = [
+  { href: '/abroad', label: 'All Study Abroad Options', desc: 'International medical & tech degrees' },
+  { href: '/search?type=abroad&q=Russia', label: 'MBBS in Russia', desc: 'NMC & WHO recognized universities' },
+  { href: '/search?type=abroad&q=Uzbekistan', label: 'MBBS in Uzbekistan', desc: 'Affordable high-quality education' },
+  { href: '/visa-guidance', label: 'Visa Guidance', desc: 'Hassle-free student visa documentation' },
+  { href: '/scholarships', label: 'International Scholarships', desc: 'Financial aid and fee concessions' },
 ];
 
-const MOBILE_LINKS = [
-  { href: '/', label: 'Home' },
-  { href: '/college-finder', label: '🎓 Find Your College' },
-  { href: '/search', label: '🔍 Advanced Search' },
-  { href: '/india', label: '🇮🇳 Study in India' },
-  { href: '/abroad', label: '🌍 Study Abroad' },
-  { href: '/apply', label: '📝 Apply Now' },
-  { href: '/scholarships', label: '🎓 Scholarships' },
-  { href: '/visa-guidance', label: '✈️ Visa Guidance' },
-  { href: '/career-guidance', label: '💼 Career Guidance' },
-  { href: '/blog', label: '📰 Blog & News' },
-  { href: '/faqs', label: '❓ FAQs' },
-  { href: '/notices', label: '🔔 Notices' },
-  { href: '/testimonials', label: '💬 Testimonials' },
-  { href: '/callback', label: '📞 Request Callback' },
-  { href: '/compare', label: '⚖️ Compare Colleges' },
-  { href: '/saved', label: '❤️ Saved Colleges' },
+const COURSES_DROPDOWN: DropdownItem[] = [
+  { href: '/india/colleges?course=engineering', label: 'Engineering & Technology', desc: 'B.E. / B.Tech & specialisations' },
+  { href: '/india/colleges?course=medical', label: 'Medical & Healthcare', desc: 'MBBS, BDS, clinical programmes' },
+  { href: '/india/colleges?course=allied', label: 'Allied Health Sciences', desc: 'B.Sc Nursing, BPT, MLT programmes' },
+  { href: '/india/colleges?course=computer', label: 'Computer Applications', desc: 'BCA, B.Sc CS, IT programmes' },
+  { href: '/india/colleges?course=management', label: 'Management & Commerce', desc: 'BBA, B.Com programmes' },
+  { href: '/india/colleges?course=pharmacy', label: 'Pharmacy', desc: 'B.Pharm, Pharm D' },
+  { href: '/india/colleges?course=science', label: 'Arts & Science', desc: 'B.Sc & undergraduate streams' },
 ];
 
 export default function Navbar() {
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
-  const [showExplore, setShowExplore] = useState(false);
-  const [settings, setSettings] = useState<any>({ siteName: 'StudyAxis', logoUrl: '', whatsapp: '919876543210' });
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [settings, setSettings] = useState<HomepageSettings>({
+    siteName: 'StudyAxis',
+    logoUrl: '/images/studyaxis-logo.png',
+    phone: '+91 70901 29915',
+    whatsapp: '919148528115',
+  });
+
   const router = useRouter();
   const pathname = usePathname();
-  const exploreRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Track pathname changes without triggering set-state-in-effect lint error
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+    setShowSearch(false);
+    setActiveDropdown(null);
+  }
 
   useEffect(() => {
-    setMounted(true);
-    axios.get('/api/settings/homepage').then(r => setSettings(r.data)).catch(() => {});
+    axios
+      .get<HomepageSettings>('/api/settings/homepage')
+      .then((r) => {
+        if (r.data) {
+          setSettings((prev) => ({
+            ...prev,
+            ...r.data,
+            phone: r.data?.phone || '+91 70901 29915',
+            whatsapp: r.data?.whatsapp || '919148528115',
+            logoUrl: r.data?.logoUrl || '/images/studyaxis-logo.png',
+          }));
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  // Close explore on outside click
+  // Close dropdown on click outside
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (exploreRef.current && !exploreRef.current.contains(e.target as Node)) setShowExplore(false);
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setActiveDropdown(null);
+      }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Close mobile menu on route change
-  useEffect(() => { setOpen(false); setShowSearch(false); }, [pathname]);
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
       setShowSearch(false);
       setSearchQuery('');
     }
   };
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) => {
+    if (href === '/') return pathname === '/';
+    return pathname?.startsWith(href);
+  };
 
-  if (!mounted) {
-    return (
-      <nav className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <span className="text-2xl font-extrabold bg-gradient-to-r from-green-600 to-emerald-500 bg-clip-text text-transparent">StudyAxis</span>
-          </Link>
-        </div>
-      </nav>
-    );
-  }
+  const toggleDropdown = (name: string) => {
+    setActiveDropdown(activeDropdown === name ? null : name);
+  };
+
+  const logoSrc =
+    settings.logoUrl &&
+    !settings.logoUrl.includes('cloudinary.com') &&
+    !settings.logoUrl.includes('o5ynitjbassf3pbi40bp')
+      ? settings.logoUrl
+      : '/images/studyaxis-logo.png';
 
   return (
-    <nav className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-gray-100">
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          {settings.logoUrl ? (
-            <img src={settings.logoUrl} alt="Logo" className="h-9 w-auto object-contain" />
-          ) : (
-            <span className="text-2xl font-extrabold bg-gradient-to-r from-green-600 to-emerald-500 bg-clip-text text-transparent">
-              {settings.siteName || 'StudyAxis'}
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E5E9F0] transition-all">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-[60px] lg:h-[70px] flex items-center justify-between gap-2 sm:gap-4">
+        
+        {/* LEFT: Logo & Brand Name & Tagline */}
+        <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
+          {/* Logo artwork: Standalone enlarged icon with zero background, zero borders, zero shadows */}
+          <div className="relative w-9 h-9 sm:w-10 sm:h-10 lg:w-[48px] lg:h-[48px] shrink-0 flex items-center justify-center bg-transparent">
+            <Image
+              src={logoSrc}
+              alt="StudyAxis Logo"
+              width={52}
+              height={52}
+              priority
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
+            />
+          </div>
+
+          <div className="flex flex-col justify-center min-w-0">
+            <span className="text-sm sm:text-base lg:text-[18px] font-black tracking-tight leading-none">
+              <span className="text-[#0C2348]">STUDY</span>
+              <span className="text-[#E2A526]">AXIS</span>
             </span>
-          )}
+            <span className="text-[10px] sm:text-[11px] lg:text-xs font-medium text-[#475569] tracking-tight mt-0.5 block truncate max-w-[150px] sm:max-w-none">
+              Guiding Your Future, The Right Way.
+            </span>
+          </div>
         </Link>
 
-        {/* Desktop Search */}
-        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-sm">
-          <div className="relative w-full">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search colleges, courses..."
-              className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-full text-sm text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white transition" />
-          </div>
-        </form>
-
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-1">
-          <Link href="/" className={`px-3 py-2 rounded-lg text-sm font-medium transition ${isActive('/') ? 'text-green-600 bg-green-50' : 'text-gray-600 hover:text-green-600 hover:bg-gray-50'}`}>Home</Link>
-
-          {NAV_LINKS.map(l => (
-            <Link key={l.href} href={l.href}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition ${isActive(l.href) ? 'text-green-600 bg-green-50' : 'text-gray-600 hover:text-green-600 hover:bg-gray-50'}`}>
-              {l.label}
-            </Link>
-          ))}
-
-          {/* Explore Dropdown */}
-          <div ref={exploreRef} className="relative">
-            <button onClick={() => setShowExplore(!showExplore)}
-              className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition ${showExplore ? 'text-green-600 bg-green-50' : 'text-gray-600 hover:text-green-600 hover:bg-gray-50'}`}>
-              Explore <ChevronDown size={13} className={`transition-transform ${showExplore ? 'rotate-180' : ''}`} />
+        {/* CENTER: Clean Horizontal Navigation Links (Desktop) */}
+        {/* Exact Order: Study in India | Study Abroad | Courses | Colleges */}
+        <nav ref={dropdownRef} className="hidden lg:flex items-center gap-4 xl:gap-5 text-[15px] font-semibold text-[#142B4D]">
+          
+          {/* 1. Study in India (Dropdown) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleDropdown('india')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[15px] font-semibold transition-colors cursor-pointer ${
+                isActive('/india') || activeDropdown === 'india'
+                  ? 'text-[#0C2348] font-bold bg-[#F5F7FA]'
+                  : 'text-[#172033] hover:text-[#0C2348] hover:bg-[#F5F7FA]'
+              }`}
+            >
+              <span>Study in India</span>
+              <ChevronDown
+                size={13}
+                className={`transition-transform duration-200 ${
+                  activeDropdown === 'india' ? 'rotate-180 text-[#E2A526]' : 'text-gray-400'
+                }`}
+              />
             </button>
-            {showExplore && (
-              <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 p-2 z-50">
-                {EXPLORE_LINKS.map(l => (
-                  <Link key={l.href} href={l.href} onClick={() => setShowExplore(false)}
-                    className="flex flex-col px-4 py-3 rounded-xl hover:bg-green-50 transition">
-                    <span className="text-sm font-medium text-gray-800">{l.label}</span>
-                    <span className="text-xs text-gray-400">{l.desc}</span>
+            {activeDropdown === 'india' && (
+              <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#E5E9F0] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                {INDIA_DROPDOWN.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setActiveDropdown(null)}
+                    className="flex flex-col p-2.5 rounded-xl hover:bg-[#F5F7FA] transition group"
+                  >
+                    <span className="text-[14px] font-semibold text-[#172033] group-hover:text-[#0C2348]">
+                      {item.label}
+                    </span>
+                    <span className="text-[13px] leading-snug text-[#475569] mt-0.5">{item.desc}</span>
                   </Link>
                 ))}
               </div>
             )}
           </div>
 
-          <Link href="/admin/dashboard" className={`p-2 rounded-lg transition text-gray-400 hover:text-purple-600 hover:bg-purple-50`} title="Admin Dashboard">
-            <span className="font-bold text-xs uppercase tracking-wider">Admin</span>
+          {/* 2. Study Abroad (Dropdown) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleDropdown('abroad')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[15px] font-semibold transition-colors cursor-pointer ${
+                isActive('/abroad') || activeDropdown === 'abroad'
+                  ? 'text-[#0C2348] font-bold bg-[#F5F7FA]'
+                  : 'text-[#172033] hover:text-[#0C2348] hover:bg-[#F5F7FA]'
+              }`}
+            >
+              <span>Study Abroad</span>
+              <ChevronDown
+                size={13}
+                className={`transition-transform duration-200 ${
+                  activeDropdown === 'abroad' ? 'rotate-180 text-[#E2A526]' : 'text-gray-400'
+                }`}
+              />
+            </button>
+            {activeDropdown === 'abroad' && (
+              <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-[#E5E9F0] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                {ABROAD_DROPDOWN.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setActiveDropdown(null)}
+                    className="flex flex-col p-2.5 rounded-xl hover:bg-[#F5F7FA] transition group"
+                  >
+                    <span className="text-[14px] font-semibold text-[#172033] group-hover:text-[#0C2348]">
+                      {item.label}
+                    </span>
+                    <span className="text-[13px] leading-snug text-[#475569] mt-0.5">{item.desc}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Courses (Dropdown) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleDropdown('courses')}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[15px] font-semibold transition-colors cursor-pointer ${
+                activeDropdown === 'courses'
+                  ? 'text-[#0C2348] font-bold bg-[#F5F7FA]'
+                  : 'text-[#172033] hover:text-[#0C2348] hover:bg-[#F5F7FA]'
+              }`}
+            >
+              <span>Courses</span>
+              <ChevronDown
+                size={13}
+                className={`transition-transform duration-200 ${
+                  activeDropdown === 'courses' ? 'rotate-180 text-[#E2A526]' : 'text-gray-400'
+                }`}
+              />
+            </button>
+            {activeDropdown === 'courses' && (
+              <div className="absolute top-full -left-16 mt-2 w-96 bg-white rounded-2xl shadow-xl border border-[#E5E9F0] p-2.5 z-50 grid grid-cols-1 gap-1 animate-in fade-in zoom-in-95 duration-150">
+                {COURSES_DROPDOWN.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setActiveDropdown(null)}
+                    className="flex flex-col p-2 rounded-xl hover:bg-[#F5F7FA] transition group"
+                  >
+                    <span className="text-[14px] font-semibold text-[#172033] group-hover:text-[#0C2348]">
+                      {item.label}
+                    </span>
+                    <span className="text-[13px] leading-snug text-[#475569]">{item.desc}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 4. Colleges */}
+          <Link
+            href="/india/colleges"
+            className={`px-2.5 py-1.5 rounded-lg text-[15px] font-semibold transition-colors ${
+              pathname === '/india/colleges'
+                ? 'text-[#0C2348] font-bold bg-[#F5F7FA]'
+                : 'text-[#172033] hover:text-[#0C2348] hover:bg-[#F5F7FA]'
+            }`}
+          >
+            Colleges
           </Link>
+        </nav>
 
-          <Link href="/saved" className={`p-2 rounded-lg transition ${isActive('/saved') ? 'text-red-500 bg-red-50' : 'text-gray-400 hover:text-red-500 hover:bg-gray-50'}`} title="Saved Colleges">
-            <Heart size={16} />
-          </Link>
-
-          <Link href="/student/dashboard" className={`p-2 rounded-lg transition ${isActive('/student/dashboard') || isActive('/student/login') ? 'text-blue-600 bg-blue-50' : 'text-gray-400 hover:text-blue-600 hover:bg-gray-50'}`} title="Student Portal">
-            <User size={16} />
-          </Link>
-
-          <a href={`https://wa.me/${settings.whatsapp || '919876543210'}`} target="_blank"
-            className="flex items-center gap-1.5 bg-green-600 text-white px-4 py-2 rounded-full hover:bg-green-700 transition text-sm font-medium ml-1">
-            <Phone size={13} /> Contact
-          </a>
-        </div>
-
-        {/* Mobile Buttons */}
-        <div className="flex md:hidden items-center gap-1">
-          <button onClick={() => setShowSearch(!showSearch)} className="p-2 text-gray-600 hover:bg-gray-50 rounded-lg">
-            <Search size={20} />
+        {/* RIGHT: Actions */}
+        {/* Exact Order: Search Icon | User/Profile Icon | Enquire Now Button */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          
+          {/* 1. Quick Search Button */}
+          <button
+            type="button"
+            onClick={() => setShowSearch(!showSearch)}
+            aria-label="Search colleges and courses"
+            className="p-1.5 sm:p-2 text-[#687386] hover:text-[#0C2348] hover:bg-[#F5F7FA] rounded-xl transition cursor-pointer"
+            title="Search"
+          >
+            <Search size={17} />
           </button>
-          <button onClick={() => setOpen(!open)} className="p-2 text-gray-700 hover:bg-gray-50 rounded-lg">
-            {open ? <X size={24} /> : <Menu size={24} />}
+
+          {/* 2. Student Portal / User Profile Icon (Desktop & Tablet) */}
+          <Link
+            href="/student/dashboard"
+            aria-label="Student Portal"
+            className={`p-1.5 sm:p-2 rounded-xl transition hidden sm:inline-flex ${
+              isActive('/student/dashboard') || isActive('/student/login')
+                ? 'text-[#0C2348] bg-blue-50'
+                : 'text-[#687386] hover:text-[#0C2348] hover:bg-[#F5F7FA]'
+            }`}
+            title="Student Portal"
+          >
+            <User size={17} />
+          </Link>
+
+          {/* 3. Enquire Now Button (Desktop Pill) */}
+          <Link
+            href="/enquiry"
+            className="hidden sm:inline-flex items-center gap-1.5 bg-[#E2A526] hover:bg-[#C8901D] active:scale-95 text-[#071832] px-4 py-2 rounded-full font-bold text-[13.5px] transition-all duration-200 shadow-xs hover:shadow hover:-translate-y-0.5 active:translate-y-0 shrink-0"
+          >
+            <span>Enquire Now</span>
+            <ArrowRight size={13} />
+          </Link>
+
+          {/* Mobile Hamburger Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-label="Toggle navigation menu"
+            className="lg:hidden p-1.5 text-[#0C2348] hover:bg-[#F5F7FA] rounded-xl transition cursor-pointer"
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Search */}
+      {/* Slide-down Search Bar (Desktop & Mobile) */}
       {showSearch && (
-        <form onSubmit={handleSearch} className="md:hidden px-4 pb-3 border-t border-gray-100">
-          <div className="relative mt-3">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search colleges, courses..." autoFocus
-              className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-800 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-400" />
-          </div>
-        </form>
+        <div className="border-t border-[#E5E9F0] bg-white px-4 py-3 shadow-inner">
+          <form onSubmit={handleSearch} className="max-w-3xl mx-auto flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search colleges, degrees, streams, cities (e.g. MBBS, Engineering in Mangalore)..."
+                autoFocus
+                className="w-full pl-10 pr-4 py-2.5 border border-[#E5E9F0] rounded-xl text-sm text-[#172033] bg-[#F5F7FA] focus:outline-none focus:ring-2 focus:ring-[#E2A526] focus:bg-white transition"
+              />
+            </div>
+            <button
+              type="submit"
+              className="bg-[#0C2348] hover:bg-[#071832] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+        </div>
       )}
 
-      {/* Mobile Menu */}
+      {/* Mobile Drawer Menu */}
       {open && (
-        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-3 space-y-0.5 max-h-[70vh] overflow-y-auto">
-          {MOBILE_LINKS.map(l => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)}
-              className={`block py-2.5 px-3 rounded-xl text-sm font-medium transition ${isActive(l.href) ? 'text-green-600 bg-green-50' : 'text-gray-700 hover:text-green-600 hover:bg-gray-50'}`}>
-              {l.label}
+        <div className="lg:hidden bg-white border-t border-[#E5E9F0] px-4 py-4 space-y-1 max-h-[82vh] overflow-y-auto shadow-2xl animate-in slide-in-from-top-2 duration-200">
+          {/* Mobile Search Input */}
+          <form onSubmit={handleSearch} className="mb-4">
+            <div className="relative">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search colleges or courses..."
+                className="w-full pl-10 pr-4 py-2.5 border border-[#E5E9F0] rounded-xl text-sm text-[#172033] bg-[#F5F7FA] focus:outline-none focus:ring-2 focus:ring-[#E2A526]"
+              />
+            </div>
+          </form>
+
+          <Link
+            href="/india"
+            onClick={() => setOpen(false)}
+            className={`block py-2.5 px-3.5 rounded-xl text-sm font-semibold transition ${
+              isActive('/india') && pathname !== '/india/colleges'
+                ? 'text-[#0C2348] bg-[#F5F7FA]'
+                : 'text-[#172033] hover:bg-[#F5F7FA]'
+            }`}
+          >
+            Study in India
+          </Link>
+
+          <Link
+            href="/abroad"
+            onClick={() => setOpen(false)}
+            className={`block py-2.5 px-3.5 rounded-xl text-sm font-semibold transition ${
+              isActive('/abroad') ? 'text-[#0C2348] bg-[#F5F7FA]' : 'text-[#172033] hover:bg-[#F5F7FA]'
+            }`}
+          >
+            Study Abroad
+          </Link>
+
+          <Link
+            href="/india/colleges"
+            onClick={() => setOpen(false)}
+            className={`block py-2.5 px-3.5 rounded-xl text-sm font-semibold transition ${
+              pathname === '/india/colleges' ? 'text-[#0C2348] bg-[#F5F7FA]' : 'text-[#172033] hover:bg-[#F5F7FA]'
+            }`}
+          >
+            Colleges
+          </Link>
+
+          <Link
+            href="/search"
+            onClick={() => setOpen(false)}
+            className="block py-2.5 px-3.5 rounded-xl text-sm font-semibold text-[#172033] hover:bg-[#F5F7FA] transition"
+          >
+            Courses & Programmes
+          </Link>
+
+          <Link
+            href="/#why-choose"
+            onClick={() => setOpen(false)}
+            className="block py-2.5 px-3.5 rounded-xl text-sm font-semibold text-[#172033] hover:bg-[#F5F7FA] transition"
+          >
+            About Us
+          </Link>
+
+          <Link
+          href="/enquiry"
+            onClick={() => setOpen(false)}
+            className="block py-2.5 px-3.5 rounded-xl text-sm font-semibold text-[#172033] hover:bg-[#F5F7FA] transition"
+          >
+            Contact Us
+          </Link>
+
+          <div className="pt-3 border-t border-[#E5E9F0] space-y-2">
+            <Link
+              href="/enquiry"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-2 bg-[#E2A526] hover:bg-[#C8901D] text-white py-3 rounded-xl font-bold text-sm shadow-xs transition w-full"
+            >
+              <span>Enquire Now</span>
+              <ArrowRight size={16} />
             </Link>
-          ))}
-          <div className="pt-2 mt-2 border-t border-gray-100 space-y-2">
-            <Link href="/student/dashboard" onClick={() => setOpen(false)}
-              className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 transition w-full">
-              <User size={16} /> Student Portal
-            </Link>
-            <Link href="/admin/dashboard" onClick={() => setOpen(false)}
-              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-purple-600 bg-purple-50 hover:bg-purple-100 transition">
-              Admin Dashboard
-            </Link>
-            <a href={`https://wa.me/${settings.whatsapp || '919876543210'}`} target="_blank"
-              className="flex items-center justify-center gap-2 bg-green-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-green-700 transition w-full">
-              <Phone size={14} /> WhatsApp Us
+
+            <a
+              href={`https://wa.me/${settings.whatsapp || '919148528115'}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-xl font-semibold text-sm hover:bg-[#1EBE5D] transition w-full shadow-xs"
+            >
+              <Phone size={15} /> WhatsApp Support
             </a>
+
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <Link
+                href="/student/dashboard"
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold text-[#0C2348] bg-blue-50 hover:bg-blue-100 transition"
+              >
+                <User size={14} /> Student Portal
+              </Link>
+              <Link
+                href="/admin/dashboard"
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 transition"
+              >
+                Admin Panel
+              </Link>
+            </div>
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 }

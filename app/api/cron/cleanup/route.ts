@@ -7,13 +7,16 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
-    // Basic API Key security for Cron Jobs (Configure this in Vercel)
-    const authHeader = req.headers.get('authorization');
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-      // In local dev, we might bypass this or just return 401
-      if (process.env.NODE_ENV === 'production') {
+    // Cron jobs must always present CRON_SECRET. Only when the secret is not
+    // configured at all (local development) is the guard relaxed.
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret) {
+      const authHeader = req.headers.get('authorization');
+      if (authHeader !== `Bearer ${cronSecret}`) {
         return new NextResponse('Unauthorized', { status: 401 });
       }
+    } else if (process.env.NODE_ENV === 'production') {
+      return new NextResponse('Cron secret not configured', { status: 500 });
     }
 
     await connectDB();
@@ -27,19 +30,15 @@ export async function GET(req: Request) {
       createdAt: { $lt: thirtyDaysAgo }
     });
 
-    // 2. Admin Logs Cleanup: Archive or delete logs older than 90 days
-    const ninetyDaysAgo = new Date();
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-    
-    const deletedLogs = await AdminLog.deleteMany({
-      createdAt: { $lt: ninetyDaysAgo }
-    });
+    // Audit logs are retained: they are the security trail and must not be
+    // silently deleted by a scheduled job.
+    const retainedLogs = await AdminLog.countDocuments();
 
     return NextResponse.json({
       success: true,
       message: 'Background cleanup successful',
       deletedClicks: deletedClicks.deletedCount,
-      deletedLogs: deletedLogs.deletedCount
+      retainedLogs,
     });
 
   } catch (err) {

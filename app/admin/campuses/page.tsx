@@ -7,17 +7,31 @@ import AdminLayout from '@/components/admin/AdminLayout';
 
 interface Campus {
   _id: string;
+  collegeId?: string | { _id: string; name?: string };
   name: string;
   collegeName: string;
+  location?: string;
   city: string;
   state: string;
+  country?: string;
   address: string;
+  pincode?: string;
+  phoneNumber?: string;
+  email?: string;
+  description?: string;
+  images?: string[];
+  isPrimary?: boolean;
   active: boolean;
+}
+
+interface CollegeOption {
+  _id: string;
+  name: string;
 }
 
 export default function CampusesPage() {
   const [campuses, setCampuses] = useState<Campus[]>([]);
-  const [colleges, setColleges] = useState<any[]>([]);
+  const [colleges, setColleges] = useState<CollegeOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -34,6 +48,8 @@ export default function CampusesPage() {
     phoneNumber: '',
     email: '',
     description: '',
+    images: [] as string[],
+    isPrimary: false,
     active: true,
   });
 
@@ -97,7 +113,7 @@ export default function CampusesPage() {
     setFormData({
       collegeId: '', name: '', location: '', city: '', state: '',
       country: 'India', address: '', pincode: '', phoneNumber: '',
-      email: '', description: '', active: true,
+      email: '', description: '', images: [], isPrimary: false, active: true,
     });
   }
 
@@ -195,6 +211,26 @@ export default function CampusesPage() {
                     onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                     className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
                 </div>
+                <div className="md:col-span-2">
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1 block">Campus Image URL (Optional)</label>
+                  <input type="text" placeholder="https://..." value={formData.images?.[0] || ''}
+                    onChange={(e) => setFormData({ ...formData, images: e.target.value ? [e.target.value] : [] })}
+                    className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div className="md:col-span-2 flex items-center gap-6 pt-1">
+                  <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+                    <input type="checkbox" checked={formData.isPrimary}
+                      onChange={(e) => setFormData({ ...formData, isPrimary: e.target.checked })}
+                      className="w-4 h-4 accent-blue-600" />
+                    <span>Primary Campus</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+                    <input type="checkbox" checked={formData.active}
+                      onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
+                      className="w-4 h-4 accent-emerald-600" />
+                    <span>Published / Visible</span>
+                  </label>
+                </div>
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-gray-50">
                 <button type="button" onClick={() => setShowForm(false)}
@@ -241,18 +277,21 @@ export default function CampusesPage() {
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => {
                           setEditingId(campus._id);
+                          const colId = typeof campus.collegeId === 'object' ? campus.collegeId?._id || '' : campus.collegeId || '';
                           setFormData({
-                            collegeId: (campus as any).collegeId?._id || (campus as any).collegeId || '',
+                            collegeId: colId,
                             name: campus.name,
-                            location: (campus as any).location || '',
+                            location: campus.location || '',
                             city: campus.city || '',
                             state: campus.state || '',
-                            country: (campus as any).country || 'India',
+                            country: campus.country || 'India',
                             address: campus.address || '',
-                            pincode: (campus as any).pincode || '',
-                            phoneNumber: (campus as any).phoneNumber || '',
-                            email: (campus as any).email || '',
-                            description: (campus as any).description || '',
+                            pincode: campus.pincode || '',
+                            phoneNumber: campus.phoneNumber || '',
+                            email: campus.email || '',
+                            description: campus.description || '',
+                            images: campus.images || [],
+                            isPrimary: Boolean(campus.isPrimary),
                             active: campus.active,
                           });
                           setShowForm(true);

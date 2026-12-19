@@ -5,6 +5,10 @@ import axios from 'axios';
 
 interface FileUploaderProps {
   onUploadComplete: (result: UploadResult) => void;
+  uploadUrl?: string;
+  tokenStorageKey?: string;
+  collegeId?: string;
+  permission?: 'colleges' | 'campuses' | 'media' | 'brochures' | 'fees';
   folder?: string;
   accept?: string;
   maxSizeMB?: number;
@@ -22,12 +26,17 @@ interface UploadResult {
   width?: number;
   height?: number;
   original_filename?: string;
+  mime_type?: string;
 }
 
 type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 export default function FileUploader({
   onUploadComplete,
+  uploadUrl = '/api/upload',
+  tokenStorageKey = 'token',
+  collegeId,
+  permission,
   folder = 'studyaxis',
   accept = 'image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.zip',
   maxSizeMB = 50,
@@ -77,13 +86,15 @@ export default function FileUploader({
     }
 
     // Upload
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : '';
+    const token = typeof window !== 'undefined' ? localStorage.getItem(tokenStorageKey) : '';
     const fd = new FormData();
     fd.append('file', file);
     fd.append('folder', folder);
+    if (collegeId) fd.append('collegeId', collegeId);
+    if (permission) fd.append('permission', permission);
 
     try {
-      const res = await axios.post('/api/upload', fd, {
+      const res = await axios.post(uploadUrl, fd, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',

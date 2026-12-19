@@ -3,9 +3,9 @@ import { connectDB } from '@/lib/mongodb';
 import College from '@/models/College';
 import Course from '@/models/Course';
 import Fees from '@/models/Fees';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import { generateSlug } from '@/lib/courseClassifier';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 /**
  * Clone a college with all its courses and fees.
@@ -13,7 +13,7 @@ import { generateSlug } from '@/lib/courseClassifier';
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireAuth(req);
+    const user = requireAdminToken(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
 

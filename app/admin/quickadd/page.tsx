@@ -51,7 +51,7 @@ export default function QuickAddPage() {
   const checkDuplicates = async (type: string, name: string, collegeId?: string) => {
     if (!name || name.length < 3) { setDupes([]); setDupeType(''); return; }
     try {
-      const r = await axios.post('/api/duplicates', { type, name, collegeId });
+      const r = await axios.post('/api/duplicates', { type, name, collegeId }, { headers });
       setDupes(r.data.duplicates || []); setDupeType(type);
     } catch { setDupes([]); }
   };

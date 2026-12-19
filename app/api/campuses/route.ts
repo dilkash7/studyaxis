@@ -2,7 +2,7 @@ import { connectDB } from '@/lib/mongodb';
 import Campus from '@/models/Campus';
 import College from '@/models/College';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { requireAdmin } from '@/lib/adminAuth';
 import { logAdminAction } from '@/lib/adminLog';
 
 export async function GET(req: NextRequest) {
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     
     const campuses = await Campus.find(filter)
       .populate('collegeId', 'name')
-      .sort({ createdAt: -1 });
+      .sort({ isPrimary: -1, displayOrder: 1, createdAt: -1 });
     
     return NextResponse.json({ success: true, data: campuses });
   } catch (error: any) {
@@ -31,9 +31,6 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireAuth(req);
-    await connectDB();
-    
     const data = await req.json();
     
     // Validate required fields
@@ -43,6 +40,20 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const authorization = await requireAdmin(req, {
+      collegeId: data.collegeId,
+      permission: 'campuses',
+    });
+    if (!authorization.authorized) {
+      return NextResponse.json(
+        { success: false, error: authorization.error },
+        { status: authorization.status }
+      );
+    }
+    const user = authorization.user;
+
+    await connectDB();
     
     // Verify college exists
     const college = await College.findById(data.collegeId);
@@ -53,6 +64,10 @@ export async function POST(req: NextRequest) {
       );
     }
     
+    if (data.isPrimary) {
+      await Campus.updateMany({ collegeId: data.collegeId }, { $set: { isPrimary: false } });
+    }
+
     // Create campus with college name
     const campus = new Campus({
       ...data,
@@ -68,7 +83,7 @@ export async function POST(req: NextRequest) {
       { new: true }
     );
     
-    await logAdminAction({ adminId: user?.id, adminName: user?.name, action: 'create', module: 'campuses', description: `Created campus: ${data.name}`, targetId: campus._id, targetName: data.name });
+    await logAdminAction({ adminId: user.id, adminName: user.name, action: 'create', module: 'campuses', description: `Created campus: ${data.name}`, targetId: campus._id, targetName: data.name });
     return NextResponse.json({ success: true, data: campus }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json(

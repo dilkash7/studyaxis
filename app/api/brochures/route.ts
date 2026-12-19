@@ -3,6 +3,7 @@ import CollegeBrochure from '@/models/CollegeBrochure';
 import College from '@/models/College';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAdminAction } from '@/lib/adminLog';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
@@ -33,6 +34,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const guard = await requireAdminApi(req, { permission: 'brochures', action: 'create' });
+    if (!guard.ok) return guard.response;
+
     await connectDB();
     
     const data = await req.json();

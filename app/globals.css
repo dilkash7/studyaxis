@@ -1,27 +1,167 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary-navy: #0B2348;
+  --color-dark-navy: #071832;
+  --color-gold: #D9A12E;
+  --color-gold-hover: #C28E24;
+  --color-light-gold: #F6E8C7;
+  --color-page-bg: #F5F7FA;
+  --color-heading: #10284B;
+  --color-text-primary: #142B4D;
+  --color-main-text: #26364A;
+  --color-secondary-text: #475569;
+  --color-text-muted: #64748B;
+  --color-card-border: #E2E8F0;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --color-heading: #10284B;
+  --color-text-primary: #142B4D;
+  --color-text-body: #26364A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748B;
+  --color-border: #E2E8F0;
+  --color-background: #FFFFFF;
+  --color-background-secondary: #F5F7FA;
+  --font-weight-body: 400;
+}
 
 * {
   box-sizing: border-box;
 }
 
 body {
-  background-color: #f8fafc;
-  color: #111827;
+  font-family: var(--font-sans);
+  background-color: var(--color-background-secondary);
+  color: var(--color-text-body);
+  line-height: 1.5;
 }
 
+.dark body {
+  background-color: #071832;
+  color: #F8FAFC;
+}
+
+/* Reusable public-facing typography; opt in to avoid changing admin layouts. */
+.sa-page-title {
+  color: var(--color-heading);
+  font-size: clamp(1.5625rem, 2.4vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.sa-page-title-inverse {
+  color: #FFFFFF;
+}
+
+.sa-section-title {
+  color: var(--color-heading);
+  font-size: clamp(1.3125rem, 1.8vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.sa-subheading {
+  color: var(--color-text-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sa-body {
+  color: var(--color-text-body);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.sa-supporting {
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.sa-metadata {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.sa-form-label {
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sa-nav-label {
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.sa-table-heading {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@media (max-width: 639px) {
+  .sa-body {
+    font-size: 0.9375rem;
+  }
+
+  .sa-supporting {
+    font-size: 0.875rem;
+  }
+}
+
+/* Keyboard focus remains visible even where component styles remove outlines. */
+:focus-visible {
+  outline: 2px solid var(--color-primary-navy);
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #EBA51B;
+}
+
+/* Base input styling (light mode default, without !important to allow utility overrides) */
 input, select, textarea {
-  color: #111827 !important;
-  background-color: #ffffff !important;
+  color: var(--color-text-primary);
+  background-color: #ffffff;
+}
+
+/* Dark mode input defaults */
+.dark input, .dark select, .dark textarea {
+  color: #F8FAFC;
+  background-color: #0F203C;
+  border-color: #1E3A66;
 }
 
 input::placeholder, textarea::placeholder {
-  color: #9ca3af !important;
-  opacity: 1 !important;
+  color: #64748B;
+  opacity: 1;
+}
+
+.dark input::placeholder, .dark textarea::placeholder {
+  color: #94A3B8;
+  opacity: 1;
 }
 
 select option {
   color: #111827;
   background-color: #ffffff;
+}
+
+.dark select option {
+  color: #F8FAFC;
+  background-color: #0F203C;
 }
 
 .page-bg {
@@ -36,4 +176,55 @@ select option {
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+/* Global Floating AI Assistant & WhatsApp Widgets */
+.studyaxis-floating-ai {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 40;
+}
+
+.studyaxis-floating-ai.with-bottom-bar,
+.studyaxis-floating-ai.with-bottom-bar-sm {
+  bottom: 70px;
+}
+
+.studyaxis-floating-wa {
+  position: fixed;
+  right: 14px;
+  bottom: 70px;
+  z-index: 40;
+}
+
+.studyaxis-floating-wa.with-bottom-bar,
+.studyaxis-floating-wa.with-bottom-bar-sm {
+  bottom: 126px;
+}
+
+@media (min-width: 768px) {
+  .studyaxis-floating-ai,
+  .studyaxis-floating-ai.with-bottom-bar-sm {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .studyaxis-floating-wa,
+  .studyaxis-floating-wa.with-bottom-bar-sm {
+    right: 16px;
+    bottom: 72px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .studyaxis-floating-ai.with-bottom-bar {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .studyaxis-floating-wa.with-bottom-bar {
+    right: 16px;
+    bottom: 72px;
+  }
 }

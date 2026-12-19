@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import Ticket from '@/models/Ticket';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
   try {
-    const adminPayload = await requireAuth(req);
+    const adminPayload = requireAdminToken(req);
     if (!adminPayload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();

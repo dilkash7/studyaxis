@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
-import { logAdminAction } from '@/lib/adminLog';
 import Application from '@/models/Application';
+import { requireAdminApi } from '@/lib/adminGuard';
 
 export async function GET(req: NextRequest) {
+  const guard = await requireAdminApi(req, { permission: 'applications', action: 'view' });
+  if (!guard.ok) return guard.response;
+
   await connectDB();
   const { searchParams } = new URL(req.url);
-  const filter: any = {};
-  if (searchParams.get('status')) filter.status = searchParams.get('status');
-  if (searchParams.get('collegeId')) filter.college = searchParams.get('collegeId');
-  if (searchParams.get('phone')) filter.phone = searchParams.get('phone');
+  const filter: Record<string, string> = {};
+  const status = searchParams.get('status');
+  const collegeId = searchParams.get('collegeId');
+  const phone = searchParams.get('phone');
+  if (status) filter.status = status;
+  if (collegeId) filter.college = collegeId;
+  if (phone) filter.phone = phone;
   return NextResponse.json(await Application.find(filter).sort({ submittedAt: -1 }).lean());
 }
 

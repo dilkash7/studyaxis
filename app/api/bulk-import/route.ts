@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Course from '@/models/Course';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import { fullClassify, generateSlug, generateSEO } from '@/lib/courseClassifier';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 /**
  * Bulk Import API — accepts JSON array of courses
@@ -12,7 +12,7 @@ import { fullClassify, generateSlug, generateSEO } from '@/lib/courseClassifier'
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireAuth(req);
+    const user = requireAdminToken(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
 

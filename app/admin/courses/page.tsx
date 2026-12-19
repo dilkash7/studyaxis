@@ -21,7 +21,7 @@ const empty = {
   collegeId: '', collegeName: '',
   campusId: '', campusName: '',
   mainCategory: '', degreeType: '', specialization: '',
-  courseType: 'UG', eligibility: '', seats: '',
+  courseType: '', eligibility: '', seats: '',
 };
 
 export default function CoursesPage() {
@@ -63,7 +63,6 @@ export default function CoursesPage() {
       courseType: autoDetect.courseType || form.courseType,
       degreeType: autoDetect.degreeType || form.degreeType,
       specialization: autoDetect.specialization || form.specialization,
-      eligibility: autoDetect.entranceExam ? `${autoDetect.entranceExam} required` : form.eligibility,
     });
     setAutoDetect(null);
   };
@@ -227,7 +226,7 @@ export default function CoursesPage() {
 
           {/* Course Type */}
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Level *</label>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Level</label>
             <div className="flex flex-wrap gap-2">
               {COURSE_TYPES.map(type => (
                 <button key={type} type="button"

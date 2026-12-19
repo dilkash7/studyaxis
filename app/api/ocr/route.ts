@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import { requireAuth } from '@/lib/auth';
 import { logAdminAction } from '@/lib/adminLog';
 import { extractTextFromBuffer, extractTextFromUrl } from '@/lib/ocr';
 import { normalizeOCRText } from '@/lib/ocr/normalizer';
@@ -11,6 +10,7 @@ import { isPDF, parsePDF } from '@/lib/ocr/pdfParser';
 import { parseExcel, excelToCourseImport, isExcel, isCSV } from '@/lib/ocr/excelParser';
 import { detectTable, mergeTableWithCourses } from '@/lib/ocr/tableDetector';
 import { visionOCR, isVisionAvailable } from '@/lib/ocr/visionOCR';
+import { requireAdminToken } from '@/lib/adminGuard';
 
 /**
  * Document Intelligence Pipeline API
@@ -25,7 +25,7 @@ import { visionOCR, isVisionAvailable } from '@/lib/ocr/visionOCR';
 export async function POST(req: NextRequest) {
   const startTime = Date.now();
   try {
-    const user = await requireAuth(req);
+    const user = requireAdminToken(req);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     await connectDB();
 
