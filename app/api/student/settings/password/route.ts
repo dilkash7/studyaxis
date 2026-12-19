@@ -7,6 +7,7 @@ import StudentAuditLog from '@/models/StudentAuditLog';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { requireStudentAuth } from '@/lib/studentAuth';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -63,6 +64,8 @@ export async function POST(req: NextRequest) {
     student.isTemporaryPassword = false;
     student.lastPasswordChange = new Date();
     await student.save();
+
+    await storeVaultCopy(user._id, newPassword);
 
     // Record Security Audit Log
     await StudentAuditLog.create({

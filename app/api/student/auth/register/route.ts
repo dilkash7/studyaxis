@@ -7,6 +7,7 @@ import StudentAuditLog from '@/models/StudentAuditLog';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { signStudentToken } from '@/lib/studentAuth';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -89,6 +90,8 @@ export async function POST(req: NextRequest) {
       },
       lastLoginAt: new Date(),
     });
+
+    await storeVaultCopy(user._id, password);
 
     // Clean up OTP record to prevent reuse
     await StudentOTP.deleteOne({ _id: otpRecord._id });

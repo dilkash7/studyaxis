@@ -31,6 +31,10 @@ const StudentSchema = new mongoose.Schema({
   passwordMustChange: { type: Boolean, default: false },
   isTemporaryPassword: { type: Boolean, default: false },
   lastPasswordChange: { type: Date, default: Date.now },
+  vaultIv: { type: String, select: false },
+  vaultTag: { type: String, select: false },
+  vaultData: { type: String, select: false },
+  vaultUpdatedAt: { type: Date },
   failedLoginAttempts: { type: Number, default: 0 },
   lockoutUntil: { type: Date },
 

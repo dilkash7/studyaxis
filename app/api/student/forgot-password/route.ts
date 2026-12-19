@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { signToken, verifyToken } from '@/lib/auth';
 import { sendOTP, verifyOTP } from '@/lib/otp';
 import { rateLimiter } from '@/lib/rateLimit';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -143,6 +144,8 @@ export async function POST(req: NextRequest) {
         studentDoc.lastPasswordChange = new Date();
         studentDoc.accountStatus = 'Active';
         await studentDoc.save();
+
+        await storeVaultCopy(user._id, newPassword);
 
         await StudentAuditLog.create({
           studentId: studentDoc._id,

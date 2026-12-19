@@ -181,10 +181,26 @@ export default function AdminStudentDetailPage() {
 
     try {
       const token = localStorage.getItem('token');
+      const headers = { Authorization: `Bearer ${token}` };
+
+      // Step 1: verify the admin's 4-digit PIN (single source for lockout rules)
+      const pinRes = await axios.post(
+        '/api/admin/security-pin/verify',
+        { pin: adminPin },
+        { headers }
+      );
+
+      const clearanceToken = pinRes.data?.clearanceToken;
+      if (!clearanceToken) {
+        setPinError('PIN verification failed.');
+        return;
+      }
+
+      // Step 2: exchange the short-lived clearance token for the password
       const res = await axios.post(
         `/api/admin/students/${id}/password/reveal`,
-        { pin: adminPin },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { clearanceToken },
+        { headers }
       );
 
       if (res.data.unavailable) {
@@ -445,7 +461,7 @@ export default function AdminStudentDetailPage() {
                 <ShieldCheck size={18} className="text-blue-600" /> Account Security & Password Management
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                Passwords are stored securely and cannot be viewed. Generate a new password to share with the student.
+                Authorized administrators can view or reset student passwords via a 4-digit Security PIN.
               </p>
             </div>
             <span className="text-[11px] text-gray-400 font-mono">
@@ -482,8 +498,16 @@ export default function AdminStudentDetailPage() {
             </div>
           </div>
 
-          {/* Primary Action Buttons: Reset Password */}
+          {/* Primary Action Buttons: Show Password & Reset Password */}
           <div className="pt-1 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleInitiatePasswordReveal}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm flex items-center gap-2"
+            >
+              <Eye size={15} /> Show Password
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -508,7 +532,7 @@ export default function AdminStudentDetailPage() {
           <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-[11px] text-blue-900 flex items-start gap-2">
             <ShieldAlert size={15} className="text-blue-600 shrink-0 mt-0.5" />
             <span>
-              <strong>How it works:</strong> Student passwords are stored as one-way hashes and can never be viewed, not even by admins. Use <em>Generate New Password</em>, copy the password shown once, and send it to the student. A temporary password forces the student to choose their own at next login.
+              <strong>How it works:</strong> Passwords are verified with one-way bcrypt hashes. A separate AES-256-GCM encrypted copy can be viewed only by admins who verify their individual 4-digit Security PIN; every reveal is audit-logged and auto-hides after 30 seconds. Copies are created when a password is set or on the student&apos;s next login.
             </span>
           </div>
         </div>

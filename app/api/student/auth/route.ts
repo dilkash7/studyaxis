@@ -9,6 +9,7 @@ import { signToken, verifyToken, requireAuth } from '@/lib/auth';
 import { signStudentToken } from '@/lib/studentAuth';
 import { rateLimiter } from '@/lib/rateLimit';
 import { sendOTP, verifyOTP } from '@/lib/otp';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -153,6 +154,8 @@ export async function POST(req: NextRequest) {
         lastPasswordChange: new Date(),
       });
 
+      await storeVaultCopy(user._id, password);
+
       // Audit Log
       await StudentAuditLog.create({
         studentId: student._id,
@@ -248,6 +251,9 @@ export async function POST(req: NextRequest) {
 
       // Update student lastLogin
       const studentDoc = await Student.findOneAndUpdate({ userId: user._id }, { lastLoginAt: new Date() });
+      if (studentDoc && !studentDoc.vaultUpdatedAt) {
+        await storeVaultCopy(user._id, password);
+      }
 
       const token = signStudentToken({ 
         id: user._id.toString(), 
@@ -324,6 +330,8 @@ export async function POST(req: NextRequest) {
           lastPasswordChange: new Date(),
         }
       );
+
+      await storeVaultCopy(user._id, newPassword);
 
       const studentDoc = await Student.findOne({ userId: user._id });
       if (studentDoc) {

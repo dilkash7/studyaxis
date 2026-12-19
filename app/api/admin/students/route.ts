@@ -6,6 +6,7 @@ import StudentAuditLog from '@/models/StudentAuditLog';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { requireAdminToken } from '@/lib/adminGuard';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function GET(req: NextRequest) {
   try {
@@ -137,6 +138,8 @@ export async function POST(req: NextRequest) {
         admissionYear: admissionYear || new Date().getFullYear().toString(),
       },
     });
+
+    await storeVaultCopy(user._id, plainPassword);
 
     // 3. Audit log
     await StudentAuditLog.create({

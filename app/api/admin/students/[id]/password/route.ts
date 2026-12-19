@@ -6,6 +6,7 @@ import StudentAuditLog from '@/models/StudentAuditLog';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { requireAdminToken } from '@/lib/adminGuard';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(
   req: NextRequest,
@@ -56,6 +57,7 @@ export async function POST(
       student.lockoutUntil = undefined;
       student.accountStatus = 'Active';
       await student.save();
+      await storeVaultCopy(student.userId, assignedPassword);
 
       await StudentAuditLog.create({
         studentId: student._id,

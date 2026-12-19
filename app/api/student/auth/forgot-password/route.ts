@@ -6,6 +6,7 @@ import StudentOTP from '@/models/StudentOTP';
 import StudentAuditLog from '@/models/StudentAuditLog';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -63,6 +64,8 @@ export async function POST(req: NextRequest) {
       student.failedLoginAttempts = 0;
       student.lockoutUntil = undefined;
       await student.save();
+
+      await storeVaultCopy(user._id, newPassword);
 
       await StudentAuditLog.create({
         studentId: student._id,

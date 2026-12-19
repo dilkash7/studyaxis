@@ -6,6 +6,7 @@ import StudentAuditLog from '@/models/StudentAuditLog';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { signStudentToken } from '@/lib/studentAuth';
+import { storeVaultCopy } from '@/lib/passwordVault';
 
 export async function POST(req: NextRequest) {
   try {
@@ -94,6 +95,10 @@ export async function POST(req: NextRequest) {
     user.lastLogin = new Date();
     user.sessionToken = sessionToken;
     await user.save();
+
+    if (!student.vaultUpdatedAt) {
+      await storeVaultCopy(user._id, password);
+    }
 
     // Check if password must be changed
     const passwordMustChange = student.passwordMustChange || student.isTemporaryPassword;
