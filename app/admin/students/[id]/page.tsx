@@ -442,10 +442,10 @@ export default function AdminStudentDetailPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
             <div>
               <h3 className="text-sm font-black text-gray-900 flex items-center gap-2">
-                <ShieldCheck size={18} className="text-blue-600" /> Account Security & Password Visibility Hub
+                <ShieldCheck size={18} className="text-blue-600" /> Account Security & Password Management
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                Authorized administrators can view or reset student passwords via a 4-digit Security PIN.
+                Passwords are stored securely and cannot be viewed. Generate a new password to share with the student.
               </p>
             </div>
             <span className="text-[11px] text-gray-400 font-mono">
@@ -482,25 +482,17 @@ export default function AdminStudentDetailPage() {
             </div>
           </div>
 
-          {/* Primary Action Buttons: Show Password & Reset Password */}
+          {/* Primary Action Buttons: Reset Password */}
           <div className="pt-1 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleInitiatePasswordReveal}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm flex items-center gap-2"
-            >
-              <Eye size={15} /> Show Password
-            </button>
-
             <button
               type="button"
               onClick={() => {
                 setResetResultCredentials(null);
                 setResetModal(true);
               }}
-              className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs transition flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm flex items-center gap-2"
             >
-              <RotateCw size={14} /> Reset Password
+              <RotateCw size={14} /> Generate New Password
             </button>
 
             <button
@@ -516,7 +508,7 @@ export default function AdminStudentDetailPage() {
           <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-[11px] text-blue-900 flex items-start gap-2">
             <ShieldAlert size={15} className="text-blue-600 shrink-0 mt-0.5" />
             <span>
-              <strong>Security Protocol:</strong> Dual storage is active. Authentication verifies against irreversible bcrypt hashes; the separate AES-256-GCM encrypted copy can only be decrypted by authorized admins after verifying their individual 4-digit Security PIN. Passwords auto-hide after 30 seconds.
+              <strong>How it works:</strong> Student passwords are stored as one-way hashes and can never be viewed, not even by admins. Use <em>Generate New Password</em>, copy the password shown once, and send it to the student. A temporary password forces the student to choose their own at next login.
             </span>
           </div>
         </div>
